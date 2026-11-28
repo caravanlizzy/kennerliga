@@ -132,25 +132,62 @@
               </span>
               <span v-else-if="event.type === 'GAME_FINISHED'">
                 <div class="row items-center no-wrap">
-                  <strong class="text-primary">{{ event.data.winner }}</strong>
-                  <span class="q-mx-xs">wins</span>
-                  <strong class="text-primary">{{
-                    event.data.gameName
-                  }}</strong>
-                  <q-badge
-                    v-if="event.data.has_record || event.data.is_record"
-                    color="deep-orange-1"
-                    text-color="deep-orange-9"
-                    class="q-ml-xs text-weight-bolder"
-                    style="font-size: 0.65rem; padding: 2px 4px"
+                  <div class="row items-center no-wrap ellipsis">
+                    <strong class="text-primary">{{ event.data.winner }}</strong>
+                    <span class="q-mx-xs">wins</span>
+                    <strong class="text-primary">{{
+                      event.data.gameName
+                    }}</strong>
+                    <q-badge
+                      v-if="event.data.has_record || event.data.is_record"
+                      color="deep-orange-1"
+                      text-color="deep-orange-9"
+                      class="q-ml-xs text-weight-bolder shrink-0"
+                      style="font-size: 0.65rem; padding: 2px 4px"
+                    >
+                      <q-icon
+                        name="local_fire_department"
+                        size="11px"
+                        class="q-mr-xs"
+                      />
+                      RECORD
+                    </q-badge>
+                  </div>
+                  <q-space />
+                  <div
+                    class="row items-center no-wrap q-gutter-x-xs shrink-0 q-ml-xs"
+                    @click.stop
                   >
-                    <q-icon
-                      name="local_fire_department"
-                      size="11px"
-                      class="q-mr-xs"
-                    />
-                    RECORD
-                  </q-badge>
+                    <KennerButton
+                      v-if="getSelectedGameId(event)"
+                      flat
+                      dense
+                      round
+                      size="xs"
+                      color="primary"
+                      icon="visibility"
+                      :to="{
+                        name: 'match-result-detail',
+                        params: { id: getSelectedGameId(event)! },
+                      }"
+                    >
+                      <KennerTooltip>View match result</KennerTooltip>
+                    </KennerButton>
+                    <q-btn
+                      v-if="event.data.gameLink"
+                      :href="event.data.gameLink"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      flat
+                      dense
+                      round
+                      size="xs"
+                      color="primary"
+                      icon="open_in_new"
+                    >
+                      <KennerTooltip>Game link</KennerTooltip>
+                    </q-btn>
+                  </div>
                 </div>
                 <div
                   v-if="event.data.results"
@@ -318,6 +355,7 @@ import { fetchLiveActionEvents } from 'src/services/seasonService';
 import { useUpdateStore } from 'stores/updateStore';
 import { useCachedResource } from 'src/composables/cachedResource';
 import KennerButton from 'components/base/KennerButton.vue';
+import KennerTooltip from 'components/base/KennerTooltip.vue';
 
 interface Props {
   leagueId?: number;
@@ -504,6 +542,18 @@ function getColorHex(event: TLiveEvent) {
   }
 }
 
+function getSelectedGameId(event: TLiveEvent): number | null {
+  if (event.data?.selectedGameId) {
+    return event.data.selectedGameId;
+  }
+  if (event.id.startsWith('finish-') || event.id.startsWith('pick-')) {
+    const parts = event.id.split('-');
+    const num = Number(parts[1]);
+    return isNaN(num) ? null : num;
+  }
+  return null;
+}
+
 function getEventIcon(event: TLiveEvent) {
   if (event.type === 'BAN' && event.data?.skippedBan) {
     return 'redo';
@@ -526,3 +576,9 @@ function getEventIcon(event: TLiveEvent) {
   }
 }
 </script>
+
+<style scoped lang="scss">
+.shrink-0 {
+  flex-shrink: 0;
+}
+</style>

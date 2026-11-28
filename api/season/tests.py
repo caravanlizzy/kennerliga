@@ -878,6 +878,44 @@ class LiveEventsAPITests(TestCase):
         self.assertTrue(ban_events[0]["data"]["skippedBan"])
         self.assertEqual(ban_events[0]["data"]["playerName"], "Player 2")
 
+    def test_live_events_game_finished_includes_selected_game_id_and_game_link(self):
+        from result.models import Result
+
+        self.pick1.game_link = "https://example.com/live-match/123"
+        self.pick1.save()
+
+        Result.objects.create(
+            season=self.season,
+            league=self.league1,
+            selected_game=self.pick1,
+            player_profile=self.p1,
+            points=100,
+            position=1,
+        )
+        Result.objects.create(
+            season=self.season,
+            league=self.league1,
+            selected_game=self.pick1,
+            player_profile=self.p2,
+            points=80,
+            position=2,
+        )
+
+        response = self.client.get(
+            f"/api/season/live-events/?league_id={self.league1.id}"
+        )
+        self.assertEqual(response.status_code, 200)
+
+        finish_events = [e for e in response.data if e["type"] == "GAME_FINISHED"]
+        self.assertEqual(len(finish_events), 1)
+        finish_event = finish_events[0]
+        self.assertEqual(finish_event["data"]["selectedGameId"], self.pick1.id)
+        self.assertEqual(
+            finish_event["data"]["gameLink"], "https://example.com/live-match/123"
+        )
+        self.assertEqual(finish_event["data"]["gameName"], self.game1.name)
+        self.assertEqual(finish_event["data"]["winner"], "Player 1")
+
 
 class OpenRegistrationTests(TestCase):
     def setUp(self):

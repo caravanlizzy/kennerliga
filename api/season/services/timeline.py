@@ -65,6 +65,7 @@ def build_live_events_timeline(
                 "leagueLevel": pick.league.level,
                 "leagueId": pick.league.id,
                 "data": {
+                    "selectedGameId": pick.id,
                     "playerName": pick.profile.profile_name,
                     "gameName": pick.game.name,
                 },
@@ -136,6 +137,7 @@ def build_live_events_timeline(
 
         games_payload = [
             {
+                "selectedGameId": p.id,
                 "playerName": p.profile.profile_name,
                 "gameName": p.game.name,
             }
@@ -263,6 +265,8 @@ def build_live_events_timeline(
                     "leagueLevel": res_list[0].league.level,
                     "leagueId": league_id_val,
                     "data": {
+                        "selectedGameId": sg_id,
+                        "gameLink": res_list[0].selected_game.game_link or None,
                         "gameName": res_list[0].selected_game.game.name,
                         "winner": ", ".join(winners_names)
                         if winners_names

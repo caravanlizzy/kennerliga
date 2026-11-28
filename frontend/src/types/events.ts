@@ -13,6 +13,8 @@ export interface TLiveEvent {
   leagueLevel?: number | string;
   leagueId: number;
   data: {
+    selectedGameId?: number;
+    gameLink?: string | null;
     playerName?: string;
     gameName?: string;
     summary?: string; // For GAME_FINISHED (standings summary)
@@ -24,6 +26,7 @@ export interface TLiveEvent {
     seasonWinner?: string; // For SEASON_FINISHED
     leagueLevel?: number | string; // For LEAGUE_RUNNING/LEAGUE_FINISHED
     games?: Array<{
+      selectedGameId?: number;
       playerName: string;
       gameName: string;
     }>; // For LEAGUE_RUNNING (games actually being played)
