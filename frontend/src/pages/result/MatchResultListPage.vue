@@ -142,6 +142,18 @@
           :label="isMobile ? undefined : 'View'"
           :to="{ name: 'match-result-detail', params: { id: props.row.id } }"
         />
+        <KennerButton
+          v-if="props.row.game_link"
+          dense
+          outline
+          no-caps
+          color="primary"
+          icon="open_in_new"
+          :label="isMobile ? undefined : 'Game link'"
+          :href="props.row.game_link"
+          target="_blank"
+          rel="noopener noreferrer"
+        />
       </q-td>
     </template>
   </KennerTable>

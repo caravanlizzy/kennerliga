@@ -102,6 +102,19 @@
                       {{ getWinConditionName(game.id) }}
                     </KennerTooltip>
                   </q-badge>
+                  <q-btn
+                    v-if="getGameLink(game)"
+                    :href="getGameLink(game)!"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    flat
+                    dense
+                    no-caps
+                    color="primary"
+                    icon="open_in_new"
+                    label="Game link"
+                    class="q-ml-sm shrink-0"
+                  />
                 </div>
               </q-card-section>
 
@@ -128,6 +141,7 @@ import LoadingSpinner from 'components/base/LoadingSpinner.vue';
 import MatchResult from 'components/league/MatchResult.vue';
 import LeagueStandings from 'components/league/LeagueStandings.vue';
 import KennerTooltip from 'components/base/KennerTooltip.vue';
+import { TSelectedGameDto } from 'src/types';
 
 const props = defineProps<{
   leagueId: number;
@@ -141,6 +155,14 @@ const {
   matchResultsBySelectedGame,
   initialized,
 } = storeToRefs(leagueStore);
+
+function getGameLink(game: TSelectedGameDto): string | null {
+  return (
+    game.game_link ||
+    matchResultsBySelectedGame.value?.[game.id]?.[0]?.game_link ||
+    null
+  );
+}
 
 function getWinConditionName(selectedGameId: number): string | null {
   const results = matchResultsBySelectedGame.value?.[selectedGameId];

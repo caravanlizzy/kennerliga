@@ -26,8 +26,8 @@
           {{ results.length }} players
         </q-badge>
         <q-btn
-          v-if="selectedGame.game_link"
-          :href="selectedGame.game_link"
+          v-if="gameLink"
+          :href="gameLink"
           target="_blank"
           rel="noopener noreferrer"
           flat
@@ -304,6 +304,29 @@ const rawResults = computed(() => {
 const matchWinConditionName = computed(() => {
   const item = rawResults.value.find((r) => r.win_condition_name);
   return item?.win_condition_name ?? null;
+});
+
+const gameLink = computed(() => {
+  if (props.selectedGame.game_link) {
+    return props.selectedGame.game_link;
+  }
+  let src: TMatchResultDto[] = [];
+  if (props.matchResults) {
+    src = Object.values(props.matchResults)
+      .flat()
+      .filter((r) => r.selected_game === props.selectedGame.id);
+  } else if (
+    props.selectedGame.results &&
+    props.selectedGame.results.length > 0
+  ) {
+    src = props.selectedGame.results;
+  } else {
+    src =
+      (leagueStore.value?.matchResultsBySelectedGame?.[
+        props.selectedGame.id
+      ] as TMatchResultDto[]) ?? [];
+  }
+  return src[0]?.game_link ?? null;
 });
 
 const results = computed(() => {

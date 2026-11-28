@@ -250,6 +250,7 @@ export type TGameMatchOption = {
 
 export type TGameRecentMatch = {
   id: number;
+  game_link?: string | null;
   season_id: number | null;
   season_name: string | null;
   season_year: number | null;

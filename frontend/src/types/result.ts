@@ -28,6 +28,7 @@ export type TMatchResultDto = {
   player_profile_name: string;
   selected_game: number;
   game_name?: string;
+  game_link?: string | null;
   points: number | null;
   is_record?: boolean;
   position: number | null;

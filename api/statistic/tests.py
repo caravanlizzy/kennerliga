@@ -797,7 +797,10 @@ class GameDetailedStatisticsTests(StatisticsServiceTestBase):
         # Match 2: Bob (1st, 120 pts), Alice (2nd, 90 pts) in League 2
         league2 = self.make_league(2)
         selected_game2 = SelectedGame.objects.create(
-            profile=self.bob, game=self.game, league=league2
+            profile=self.bob,
+            game=self.game,
+            league=league2,
+            game_link="https://example.com/match/999",
         )
         Result.objects.create(
             player_profile=self.bob,
@@ -859,6 +862,9 @@ class GameDetailedStatisticsTests(StatisticsServiceTestBase):
         # Recent matches
         self.assertEqual(len(stats["recent_matches"]), 2)
         self.assertEqual(len(stats["recent_matches"][0]["participants"]), 2)
+        self.assertEqual(
+            stats["recent_matches"][0]["game_link"], "https://example.com/match/999"
+        )
 
     def test_api_view_endpoint(self):
         from rest_framework.test import APIClient

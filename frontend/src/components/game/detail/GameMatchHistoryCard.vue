@@ -492,7 +492,7 @@
 
         <!-- Actions slot -->
         <template v-slot:body-cell-actions="props">
-          <q-td :props="props" align="right">
+          <q-td :props="props" align="right" class="q-gutter-x-xs" @click.stop>
             <KennerButton
               flat
               dense
@@ -501,7 +501,20 @@
               color="primary"
               icon="visibility"
               :label="isMobile ? undefined : 'View'"
-              @click.stop="$emit('viewMatch', props.row.id)"
+              @click="$emit('viewMatch', props.row.id)"
+            />
+            <KennerButton
+              v-if="props.row.game_link"
+              flat
+              dense
+              no-caps
+              size="sm"
+              color="primary"
+              icon="open_in_new"
+              :label="isMobile ? undefined : 'Game link'"
+              :href="props.row.game_link"
+              target="_blank"
+              rel="noopener noreferrer"
             />
           </q-td>
         </template>

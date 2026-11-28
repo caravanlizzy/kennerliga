@@ -39,6 +39,9 @@ class ResultSerializer(serializers.ModelSerializer):
         allow_null=True,
     )
     game_name = serializers.CharField(source="selected_game.game.name", read_only=True)
+    game_link = serializers.CharField(
+        source="selected_game.game_link", read_only=True, allow_null=True
+    )
     is_record = serializers.SerializerMethodField(read_only=True)
 
     class Meta:
@@ -49,6 +52,7 @@ class ResultSerializer(serializers.ModelSerializer):
             'player_profile_name',
             'selected_game',
             'game_name',
+            'game_link',
             'points',
             'is_record',
             'starting_points',

@@ -175,6 +175,11 @@ class ResultAPITests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["game_link"], data["game_link"])
 
+        results_response = self.client.get("/api/result/results/")
+        self.assertEqual(results_response.status_code, 200)
+        self.assertTrue(len(results_response.data) > 0)
+        self.assertEqual(results_response.data[0]["game_link"], data["game_link"])
+
         data.pop("game_link")
         response = self.client.post("/api/result/match-results/", data, format="json")
         self.assertEqual(response.status_code, 201)

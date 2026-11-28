@@ -343,6 +343,20 @@
                 <q-space />
                 <q-item-section side>
                   <div class="row q-gutter-x-xs no-wrap" @click.stop>
+                    <q-btn
+                      v-if="hasResult(selGame) && getGameLink(selGame)"
+                      :href="getGameLink(selGame)!"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      flat
+                      dense
+                      round
+                      color="primary"
+                      icon="open_in_new"
+                      size="xs"
+                    >
+                      <KennerTooltip>Game link</KennerTooltip>
+                    </q-btn>
                     <KennerButton
                       v-if="hasResult(selGame)"
                       flat
@@ -607,6 +621,14 @@ defineEmits([
 function getWinConditionName(selectedGameId: number): string | null {
   const results = props.matchResultsBySelectedGameId[selectedGameId];
   return results?.[0]?.win_condition?.name ?? null;
+}
+
+function getGameLink(selGame: any): string | null {
+  return (
+    selGame?.game_link ||
+    props.matchResultsBySelectedGameId[selGame?.id]?.[0]?.game_link ||
+    null
+  );
 }
 
 function getOwnerName(profileId: number) {

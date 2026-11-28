@@ -831,6 +831,7 @@ def get_game_detailed_statistics(
         recent_matches.append(
             {
                 "id": sg.id,
+                "game_link": sg.game_link,
                 "season_id": (
                     sg.league.season.id if sg.league and sg.league.season else None
                 ),
