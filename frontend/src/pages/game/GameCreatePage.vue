@@ -164,6 +164,7 @@
                             { label: 'Off', value: false },
                             { label: 'On', value: true }
                           ]"
+                          hide-labels
                           @update:model-value="
                             () => ensureMinimumChoices(opt.ref)
                           "
@@ -413,6 +414,7 @@
                                       { label: 'Off', value: false },
                                       { label: 'On', value: true }
                                     ]"
+                                    hide-labels
                                   />
                                 </div>
                               </div>

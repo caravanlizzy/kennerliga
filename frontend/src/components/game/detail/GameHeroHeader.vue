@@ -130,6 +130,7 @@
                 { label: 'Off', value: false },
                 { label: 'On', value: true }
               ]"
+              hide-labels
               @update:model-value="$emit('update:unifyRelated', $event)"
             />
           </div>

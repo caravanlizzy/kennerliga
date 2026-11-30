@@ -21,6 +21,7 @@
                 { label: 'Off', value: false },
                 { label: 'On', value: true }
               ]"
+              hide-labels
             />
           </div>
 
@@ -40,6 +41,7 @@
                 { label: 'Off', value: false },
                 { label: 'On', value: true }
               ]"
+              hide-labels
             />
           </div>
 
@@ -80,6 +82,7 @@
                 { label: 'Off', value: false },
                 { label: 'On', value: true }
               ]"
+              hide-labels
             />
           </div>
 

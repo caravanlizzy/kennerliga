@@ -142,6 +142,7 @@
                 { label: 'Off', value: false },
                 { label: 'On', value: true }
               ]"
+              hide-labels
               @update:model-value="toggleNotifications"
             >
               <KennerTooltip>

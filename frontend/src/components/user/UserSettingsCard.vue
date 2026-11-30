@@ -64,6 +64,7 @@
               { label: 'Off', value: false },
               { label: 'On', value: true }
             ]"
+            hide-labels
             :disable="!supported || permissionDenied || loading"
             @update:model-value="onToggleNotifications"
           />

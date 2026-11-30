@@ -1,7 +1,10 @@
 <template>
   <div
     class="smooth-switch"
-    :class="{ 'smooth-switch--active': activeIndex > 0 }"
+    :class="{
+      'smooth-switch--active': activeIndex > 0,
+      'smooth-switch--hide-labels': hideLabels,
+    }"
     role="tablist"
   >
     <div class="smooth-switch__thumb" :style="thumbStyle" />
@@ -16,8 +19,13 @@
       :class="{ 'is-active': isActive(opt.value) }"
       @click="select(opt.value)"
     >
-      <q-icon v-if="opt.icon" :name="opt.icon" size="14px" class="q-mr-xs" />
-      {{ opt.label }}
+      <q-icon
+        v-if="opt.icon"
+        :name="opt.icon"
+        size="14px"
+        :class="{ 'q-mr-xs': showLabels }"
+      />
+      <template v-if="showLabels">{{ opt.label }}</template>
     </button>
   </div>
 </template>
@@ -31,7 +39,15 @@ interface Option {
   icon?: string;
 }
 
-const props = defineProps<{ options: Option[] }>();
+const props = withDefaults(
+  defineProps<{
+    options: Option[];
+    hideLabels?: boolean;
+  }>(),
+  {
+    hideLabels: false,
+  }
+);
 const model = defineModel<T>({ required: true });
 
 const btnRefs = ref<HTMLButtonElement[]>([]);
@@ -40,6 +56,8 @@ const thumbStyle = ref<Record<string, string>>({ opacity: '0' });
 const activeIndex = computed(() =>
   props.options.findIndex((o) => o.value === model.value)
 );
+
+const showLabels = computed(() => !props.hideLabels);
 
 function isActive(v: T) {
   return model.value === v;
@@ -56,9 +74,16 @@ function updateThumb() {
     thumbStyle.value = { opacity: '0' };
     return;
   }
+
+  const isRound = !showLabels.value;
+
   thumbStyle.value = {
     transform: `translateX(${el.offsetLeft}px)`,
     width: `${el.offsetWidth}px`,
+    height: isRound ? `${el.offsetWidth}px` : '18px',
+    top: '50%',
+    marginTop: isRound ? `-${el.offsetWidth / 2}px` : '-9px',
+    borderRadius: isRound ? '50%' : '9px',
     opacity: '1',
   };
 }
@@ -82,16 +107,18 @@ watch(
 .smooth-switch {
   position: relative;
   display: inline-flex;
-  align-items: stretch;
+  align-items: center;
   background: rgba(0, 0, 0, 0.08);
   transition: background-color 200ms ease;
-  border-radius: 8px;
-  padding: 2px;
+  border-radius: 10px;
+  height: 12px;
+  padding: 0 2px;
   user-select: none;
   line-height: 1;
+  overflow: visible;
 
   .body--dark & {
-    background: rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.12);
   }
 
   &--active {
@@ -102,18 +129,28 @@ watch(
     background: rgba(0, 150, 136, 0.5);
   }
 
+  &--hide-labels {
+    padding: 0;
+
+    .smooth-switch__option {
+      width: 22px;
+      padding: 0;
+    }
+  }
+
   &__thumb {
     position: absolute;
-    top: 2px;
-    bottom: 2px;
+    top: 50%;
+    margin-top: -9px;
+    height: 18px;
     left: 0;
-    border-radius: 6px;
+    border-radius: 9px;
     background: #fff;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
 
     .body--dark & {
       background: #fff;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
     }
 
     transition: transform 180ms cubic-bezier(0.4, 0, 0.2, 1),
@@ -129,8 +166,9 @@ watch(
     border: 0;
     background: transparent;
     cursor: pointer;
-    padding: 6px 14px;
-    border-radius: 6px;
+    padding: 0 10px;
+    height: 18px;
+    border-radius: 9px;
     font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.2px;

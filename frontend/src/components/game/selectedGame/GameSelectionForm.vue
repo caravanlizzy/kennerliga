@@ -289,6 +289,7 @@
                       { label: 'Off', value: false },
                       { label: 'On', value: true }
                     ]"
+                    hide-labels
                     @update:model-value="findSelectedOption(option.id).value = $event"
                   />
                 </div>
