@@ -52,6 +52,40 @@ class GameAPITests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertGreaterEqual(len(response.data), 1)
 
+    def test_non_selectable_games_can_be_updated_by_staff(self):
+        self.game.selectable = False
+        self.game.save()
+        for endpoint in ("games", "games-full"):
+            for method in ("put", "patch"):
+                with self.subTest(endpoint=endpoint, method=method):
+                    data = {
+                        "name": f"Updated {endpoint} {method}",
+                        "platform": self.platform.id,
+                        "min_players": 1,
+                        "max_players": 4,
+                        "selectable": False,
+                    }
+                    if endpoint == "games-full":
+                        data["options"] = []
+                    response = getattr(self.client, method)(
+                        f"/api/game/{endpoint}/{self.game.id}/", data, format="json"
+                    )
+                    self.assertEqual(response.status_code, 200, response.data)
+                    self.game.refresh_from_db()
+                    self.assertEqual(self.game.name, data["name"])
+                    self.assertFalse(self.game.selectable)
+
+    def test_non_staff_cannot_update_non_selectable_game(self):
+        self.game.selectable = False
+        self.game.save()
+        user = User.objects.create_user(username="player", password="password")
+        self.client.force_authenticate(user=user)
+        for endpoint in ("games", "games-full"):
+            response = self.client.patch(
+                f"/api/game/{endpoint}/{self.game.id}/", {"name": "Changed"}, format="json"
+            )
+            self.assertEqual(response.status_code, 403)
+
     def test_filter_games_for_selection(self):
         # Create a game that should not be used for selection
         game2 = Game.objects.create(

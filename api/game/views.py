@@ -58,6 +58,9 @@ class GameViewSet(ModelViewSet):
         """
         Filters the games based on league constraints and availability.
         """
+        if self.action in ("update", "partial_update"):
+            return Game.objects.all().order_by(Lower("name"))
+
         queryset = get_all_games()
         league_id = self.request.query_params.get("league")
         manage_only = (
@@ -309,7 +312,7 @@ class FullGameViewSet(ModelViewSet):
         )
         is_admin = self.request.user and self.request.user.is_staff
 
-        if not (manage_only and is_admin):
+        if self.action not in ("update", "partial_update") and not (manage_only and is_admin):
             queryset = queryset.filter(selectable=True)
 
         return queryset
