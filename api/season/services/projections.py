@@ -178,44 +178,29 @@ def results_for_season_bulk(
 def projection_results_bulk(profiles: List[PlayerProfile]) -> dict:
     """Bulk equivalent of :func:`get_projection_result`.
 
-    Loads the latest completed season, plus the running season if any,
-    and returns a mapping ``{profile.id: dict}`` using only 1–2 SQL queries
-    instead of running 3 queries per player.
+    Uses the running season, or the latest completed season if none is running.
     """
     if not profiles:
         return {}
 
     profile_ids = [p.id for p in profiles]
-    done_season = (
-        Season.objects.filter(status=Season.SeasonStatus.DONE)
-        .order_by("-year", "-month")
-        .first()
-    )
-    running_season = (
+    season = (
         Season.objects.filter(status=Season.SeasonStatus.RUNNING)
         .order_by("-year", "-month")
         .first()
     )
-
-    done_results = results_for_season_bulk(profile_ids, done_season)
-    running_results = results_for_season_bulk(profile_ids, running_season)
-
-    out = {}
-    for pid in profile_ids:
-        out[pid] = done_results.get(pid) or running_results.get(pid)
-    return out
+    if not season:
+        season = (
+            Season.objects.filter(status=Season.SeasonStatus.DONE)
+            .order_by("-year", "-month")
+            .first()
+        )
+    results = results_for_season_bulk(profile_ids, season)
+    return {pid: results.get(pid) for pid in profile_ids}
 
 
 def get_projection_result(profile: PlayerProfile) -> Optional[dict]:
-    """Return a 'previous result' for projection purposes.
-
-    Falls back from the most recent DONE season to the RUNNING season so
-    that before the current season closes we can still project where
-    players will land based on current league standings.
-    """
-    res = get_previous_result(profile)
-    if res:
-        return res
+    """Return the running-season result, or the latest completed result."""
     running_season = (
         Season.objects.filter(status=Season.SeasonStatus.RUNNING)
         .order_by("-year", "-month")
@@ -223,7 +208,7 @@ def get_projection_result(profile: PlayerProfile) -> Optional[dict]:
     )
     if running_season:
         return _result_for_season(profile, running_season)
-    return None
+    return get_previous_result(profile)
 
 
 def build_league_projection(profiles: List[PlayerProfile]) -> dict:

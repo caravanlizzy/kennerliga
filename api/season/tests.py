@@ -460,6 +460,38 @@ class ProjectedLeaguesAPITests(TestCase):
         SeasonParticipant.objects.create(season=self.s2, profile=self.p1)
         SeasonParticipant.objects.create(season=self.s2, profile=self.p3)
 
+    def test_projection_uses_running_season_and_not_older_results(self):
+        from season.services import get_projection_result, projection_results_bulk
+
+        old_league = League.objects.create(season=self.s1, level=1)
+        LeagueStanding.objects.create(league=old_league, player_profile=self.p1, league_points=10)
+        LeagueStanding.objects.create(league=old_league, player_profile=self.p3, league_points=5)
+        running = Season.objects.create(year=2026, month=2, status=Season.SeasonStatus.RUNNING)
+        self.s2.month = 3
+        self.s2.save()
+        current_league = League.objects.create(season=running, level=2)
+        LeagueStanding.objects.create(league=current_league, player_profile=self.p1, league_points=5)
+        LeagueStanding.objects.create(league=current_league, player_profile=self.p2, league_points=10)
+
+        expected = {"league": 2, "position": 2, "is_last": True}
+        self.assertEqual(get_projection_result(self.p1), expected)
+        self.assertIsNone(get_projection_result(self.p3))
+        self.assertEqual(projection_results_bulk([self.p1, self.p3]), {self.p1.id: expected, self.p3.id: None})
+        response = self.client.get(f"/api/season/season-participants/projected-leagues/?season={self.s2.id}")
+        self.assertEqual(response.status_code, 200)
+        member = response.data["leagues"][0]["members"][0]
+        self.assertEqual((member["profile"], member["prev_league"], member["prev_position"]), (self.p1.id, 2, 2))
+        self.assertEqual([p["profile"] for p in response.data["newcomers"]], [self.p3.id])
+
+    def test_projection_uses_completed_season_when_none_running(self):
+        from season.services import get_projection_result, projection_results_bulk
+
+        league = League.objects.create(season=self.s1, level=1)
+        LeagueStanding.objects.create(league=league, player_profile=self.p1, league_points=10)
+        expected = {"league": 1, "position": 1, "is_last": True}
+        self.assertEqual(get_projection_result(self.p1), expected)
+        self.assertEqual(projection_results_bulk([self.p1]), {self.p1.id: expected})
+
     def test_projected_leagues_returns_partitioned_participants(self):
         response = self.client.get(
             f"/api/season/season-participants/projected-leagues/?season={self.s2.id}"
