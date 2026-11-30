@@ -1,5 +1,9 @@
 <template>
-  <div class="smooth-switch" role="tablist">
+  <div
+    class="smooth-switch"
+    :class="{ 'smooth-switch--active': activeIndex > 0 }"
+    role="tablist"
+  >
     <div class="smooth-switch__thumb" :style="thumbStyle" />
     <button
       v-for="opt in options"
@@ -80,6 +84,7 @@ watch(
   display: inline-flex;
   align-items: stretch;
   background: rgba(0, 0, 0, 0.08);
+  transition: background-color 200ms ease;
   border-radius: 8px;
   padding: 2px;
   user-select: none;
@@ -89,13 +94,28 @@ watch(
     background: rgba(255, 255, 255, 0.08);
   }
 
+  &--active {
+    background: rgba(0, 150, 136, 0.2);
+  }
+
+  .body--dark &--active {
+    background: rgba(0, 150, 136, 0.35);
+  }
+
   &__thumb {
     position: absolute;
     top: 2px;
     bottom: 2px;
     left: 0;
     border-radius: 6px;
-    background: var(--q-primary);
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+
+    .body--dark & {
+      background: #fff;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    }
+
     transition: transform 180ms cubic-bezier(0.4, 0, 0.2, 1),
       width 180ms cubic-bezier(0.4, 0, 0.2, 1), opacity 150ms ease;
     z-index: 0;
@@ -130,7 +150,7 @@ watch(
     }
 
     &.is-active {
-      color: #fff;
+      color: #00897b;
     }
 
     &:focus-visible {
