@@ -1,7 +1,7 @@
 from collections import defaultdict
 from django.db.models import Avg, Count, Max, Min, Q
 
-from game.models import BanDecision, Game, ResultConfig, SelectedGame
+from game.models import BanDecision, Faction, Game, ResultConfig, SelectedGame
 from result.models import Result
 from user.models import PlayerProfile
 
@@ -166,17 +166,24 @@ def list_games_with_stats(years=None, player_counts=None):
 
 
 def get_game_leaderboard(
-    game, profile, years=None, player_counts=None, min_games=DEFAULT_GAME_MIN_GAMES
+    game,
+    profile,
+    years=None,
+    player_counts=None,
+    min_games=DEFAULT_GAME_MIN_GAMES,
+    unify_related=False,
 ):
     """
-    Ranks every player who has played `game`, ordered by win rate (desc)
-    then average position (asc) as a tie-break -- the same "most wins, then
-    most consistent" ordering already used to pick a player's `top_games` in
-    `user.views.UserViewSet.user_statistics`. Players below `min_games` are
-    excluded from the ranking (too few games to mean anything) but the
+    Ranks every player who has played `game` (and optionally `related_games`),
+    ordered by win rate (desc) then average position (asc) as a tie-break.
+    Players below `min_games` are excluded from the ranking but the
     requesting player's own row is always returned separately via `me`.
     """
-    qs = Result.objects.filter(selected_game__game=game, position__isnull=False)
+    games = [game]
+    if unify_related:
+        games.extend(list(game.related_games.all()))
+
+    qs = Result.objects.filter(selected_game__game__in=games, position__isnull=False)
     if years:
         qs = qs.filter(season__year__in=years)
     qs = _filter_results_by_player_count(qs, player_counts)
@@ -277,7 +284,7 @@ def get_game_leaderboard(
 
 
 def get_game_detailed_statistics(
-    game, profile=None, years=None, player_counts=None, min_games=0
+    game, profile=None, years=None, player_counts=None, min_games=0, unify_related=False
 ):
     """
     Returns comprehensive statistics and details for a single game:
@@ -288,8 +295,14 @@ def get_game_detailed_statistics(
       - Player Leaderboard (rank, profile, games played, wins, win rate, avg position, best score)
       - Faction statistics (if factions exist)
       - Recent match history
+
+    If `unify_related` is True, results from all `related_games` are included.
     """
-    # 1. Game metadata and configuration
+    games = [game]
+    if unify_related:
+        games.extend(list(game.related_games.all()))
+
+    # 1. Game metadata and configuration (always from the primary game)
     rc = (
         ResultConfig.objects.filter(game=game)
         .select_related("starting_points_system")
@@ -325,6 +338,7 @@ def get_game_detailed_statistics(
         ),
         "win_conditions": win_conditions,
         "tie_breakers": tie_breakers,
+        "has_related_games": game.related_games.exists(),
         "options": [
             {
                 "id": opt.id,
@@ -338,11 +352,11 @@ def get_game_detailed_statistics(
 
     # 2. Results & Picks/Bans QuerySets with filter support
     results_qs = Result.objects.filter(
-        selected_game__game=game, position__isnull=False
+        selected_game__game__in=games, position__isnull=False
     )
-    picks_qs = SelectedGame.objects.filter(game=game)
+    picks_qs = SelectedGame.objects.filter(game__in=games)
     bans_qs = BanDecision.objects.filter(
-        selected_game__game=game, skipped_ban=False
+        selected_game__game__in=games, skipped_ban=False
     )
 
     if years:
@@ -599,9 +613,23 @@ def get_game_detailed_statistics(
         if row["factions"]:
             faction_results_map[row["factions"]][r_id] = item
 
+    # If unifying related games, we group factions by name.
+    # We collect all faction IDs that share names with the primary game's factions.
+    name_to_ids = defaultdict(list)
+    if unify_related:
+        all_related_factions = Faction.objects.filter(game__in=games)
+        for f in all_related_factions:
+            name_to_ids[f.name.lower()].append(f.id)
+    else:
+        for f in game_factions:
+            name_to_ids[f.name.lower()].append(f.id)
+
     faction_stats = []
     for f in game_factions:
-        res_dict = faction_results_map.get(f.id, {})
+        res_dict = {}
+        for f_id in name_to_ids.get(f.name.lower(), []):
+            res_dict.update(faction_results_map.get(f_id, {}))
+
         f_played = len(res_dict)
         if f_played > 0:
             positions = [pos for pos, _ in res_dict.values() if pos is not None]

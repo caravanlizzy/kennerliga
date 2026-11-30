@@ -36,6 +36,7 @@
         :available-player-counts="availablePlayerCounts"
         :selected-player-counts="selectedPlayerCounts"
         :selected-years="selectedYears"
+        :unify-related="unifyRelated"
         :year-options="yearOptions"
         :years-display-value="yearsDisplayValue"
         @view-config="
@@ -52,6 +53,7 @@
         "
         @update:selected-player-counts="selectedPlayerCounts = $event"
         @update:selected-years="selectedYears = $event"
+        @update:unify-related="unifyRelated = $event"
       />
 
       <!-- KPI Summary Cards Grid Component -->
@@ -209,6 +211,7 @@ watch(
 // Filters
 const selectedYears = ref<number[]>([]);
 const selectedPlayerCounts = ref<string[]>([]);
+const unifyRelated = ref(false);
 const availablePlayerCounts = computed(() => {
   const min = Math.max(2, stats.value?.game?.min_players ?? 2);
   const max = Math.min(4, Math.max(min, stats.value?.game?.max_players ?? 4));
@@ -276,7 +279,8 @@ async function loadData() {
       gameId,
       selectedYears.value,
       selectedPlayerCounts.value,
-      0
+      0,
+      unifyRelated.value
     );
     if (!data) {
       error.value = 'Game not found';
@@ -295,7 +299,7 @@ onMounted(() => {
 });
 
 watch(
-  [selectedYears, selectedPlayerCounts],
+  [selectedYears, selectedPlayerCounts, unifyRelated],
   () => {
     loadData();
   },

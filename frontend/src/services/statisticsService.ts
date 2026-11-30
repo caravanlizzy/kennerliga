@@ -13,6 +13,7 @@ export type TStatisticsFilters = {
   years?: number[];
   playerCounts?: string[];
   minGames?: number;
+  unifyRelated?: boolean;
   window?: number;
   topN?: number;
 };
@@ -29,6 +30,9 @@ function toQueryParams(
   }
   if (filters?.minGames !== undefined) {
     params.min_games = filters.minGames;
+  }
+  if (filters?.unifyRelated !== undefined) {
+    params.unify_related = filters.unifyRelated ? 1 : 0;
   }
   if (filters?.window !== undefined) {
     params.window = filters.window;
@@ -132,7 +136,8 @@ export async function fetchGameDetailedStatistics(
   gameId: number,
   years?: number[],
   playerCounts?: string[],
-  minGames?: number
+  minGames?: number,
+  unifyRelated?: boolean
 ): Promise<TGameDetailedStatistics | null> {
   try {
     const params: Record<string, string | number> = {};
@@ -144,6 +149,9 @@ export async function fetchGameDetailedStatistics(
     }
     if (minGames !== undefined) {
       params.min_games = minGames;
+    }
+    if (unifyRelated !== undefined) {
+      params.unify_related = unifyRelated ? 1 : 0;
     }
     const { data } = await api.get<TGameDetailedStatistics>(
       `statistics/games/${gameId}/details/`,

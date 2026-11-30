@@ -281,6 +281,7 @@ export type TGameDetailInfo = {
   starting_points_system: string | null;
   win_conditions: string[];
   tie_breakers: string[];
+  has_related_games: boolean;
   options: {
     id: number;
     name: string;

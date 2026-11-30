@@ -116,6 +116,22 @@
             @update:model-value="(val) => $emit('update:selectedYears', val)"
           />
         </div>
+
+        <!-- Unify Related Games Toggle -->
+        <div
+          v-if="game.has_related_games"
+          :class="isMobile ? 'col-12 q-mt-xs' : 'col-12 col-sm-auto'"
+        >
+          <q-toggle
+            :model-value="unifyRelated"
+            label="Unify related games"
+            color="primary"
+            dense
+            left-label
+            class="text-weight-medium text-grey-8"
+            @update:model-value="$emit('update:unifyRelated', $event)"
+          />
+        </div>
       </div>
     </q-card-section>
   </q-card>
@@ -125,17 +141,18 @@
 import KennerButton from 'components/base/KennerButton.vue';
 import KennerSelect from 'components/base/KennerSelect.vue';
 import KennerPlayerCountFilter from 'components/base/KennerPlayerCountFilter.vue';
-import type { TGameDto } from 'src/types';
+import type { TGameDetailInfo } from 'src/types';
 import { useResponsive } from 'src/composables/responsive';
 
 const { isMobile } = useResponsive();
 
 defineProps<{
-  game: TGameDto;
+  game: TGameDetailInfo;
   isAdmin: boolean;
   availablePlayerCounts: string[];
   selectedPlayerCounts: string[];
   selectedYears: number[];
+  unifyRelated: boolean;
   yearOptions: any[];
   yearsDisplayValue: string;
 }>();
@@ -145,6 +162,7 @@ defineEmits<{
   (e: 'editGame', gameId: number): void;
   (e: 'update:selectedPlayerCounts', counts: string[]): void;
   (e: 'update:selectedYears', years: number[]): void;
+  (e: 'update:unifyRelated', value: boolean): void;
 }>();
 </script>
 

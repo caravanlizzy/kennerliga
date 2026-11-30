@@ -32,6 +32,13 @@ def _int_param(request, name, default):
         return default
 
 
+def _bool_param(request, name, default):
+    raw = request.query_params.get(name)
+    if raw is None:
+        return default
+    return raw.lower() in ("true", "1", "yes")
+
+
 class StatisticsOverviewView(APIView):
     """
     GET /api/statistics/overview/?years=2025,2026&min_games=3&window=2&top_n=5
@@ -106,9 +113,15 @@ class GameLeaderboardView(APIView):
         years = parse_years(request.query_params.get("years"))
         player_counts = parse_player_counts(request.query_params.get("player_count"))
         min_games = max(0, _int_param(request, "min_games", DEFAULT_GAME_MIN_GAMES))
+        unify_related = _bool_param(request, "unify_related", False)
 
         data = get_game_leaderboard(
-            game, profile, years=years, player_counts=player_counts, min_games=min_games
+            game,
+            profile,
+            years=years,
+            player_counts=player_counts,
+            min_games=min_games,
+            unify_related=unify_related,
         )
         return Response(data)
 
@@ -127,6 +140,7 @@ class GameDetailStatisticsView(APIView):
         years = parse_years(request.query_params.get("years"))
         player_counts = parse_player_counts(request.query_params.get("player_count"))
         min_games = max(0, _int_param(request, "min_games", 0))
+        unify_related = _bool_param(request, "unify_related", False)
 
         data = get_game_detailed_statistics(
             game,
@@ -134,6 +148,7 @@ class GameDetailStatisticsView(APIView):
             years=years,
             player_counts=player_counts,
             min_games=min_games,
+            unify_related=unify_related,
         )
         return Response(data)
 
