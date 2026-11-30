@@ -31,6 +31,17 @@ function mountForm(options = {}) {
       if (name === 'vue') return { ...vue, onMounted() {} };
       if (name === 'src/services/resultService') {
         return {
+          fetchAllowedGameLinkDomains: async () => {
+            requests.push({ name: 'fetchAllowedGameLinkDomains' });
+            if (options.allowedDomainsError) {
+              throw options.allowedDomainsError;
+            }
+            return options.allowedDomains ?? [
+              'boardgamearena.com',
+              'yucata.de',
+              'boardgamers.space',
+            ];
+          },
           fetchMatchResults: async (params) => {
             requests.push({ name: 'fetchMatchResults', params });
             return [];
@@ -105,7 +116,7 @@ test('match result form runs its immediate watchers when mounted', async () => {
 test('match result form resets tie breaker fields when a 202 tie breaker is received', async () => {
   let submitCount = 0;
   const { requests, setupResult } = mountForm({
-    gameLink: 'https://example.com/match/123',
+    gameLink: 'https://boardgamearena.com/match/123',
     submitResponse: () => {
       submitCount++;
       if (submitCount === 1) {
@@ -140,7 +151,7 @@ test('match result form resets tie breaker fields when a 202 tie breaker is rece
   assert.equal(
     requests.filter((request) => request.name === 'submitMatchResults')[0]
       .payload.game_link,
-    'https://example.com/match/123'
+    'https://boardgamearena.com/match/123'
   );
   assert.equal(setupResult.tieBreakerRequired.value, true);
   assert.equal(setupResult.requiredTieBreaker.value.id, 1);
@@ -157,7 +168,7 @@ test('match result form resets tie breaker fields when a 202 tie breaker is rece
   assert.equal(
     requests.filter((request) => request.name === 'submitMatchResults')[1]
       .payload.game_link,
-    'https://example.com/match/123'
+    'https://boardgamearena.com/match/123'
   );
   assert.equal(setupResult.tieBreakerRequired.value, true);
   assert.equal(setupResult.requiredTieBreaker.value.id, 2);
@@ -168,21 +179,24 @@ test('match result form resets tie breaker fields when a 202 tie breaker is rece
 
 test('match result form loads, submits, validates, and resets the game link', async () => {
   const { requests, setupResult } = mountForm({
-    gameLink: 'https://example.com/match/123',
+    gameLink: 'https://boardgamearena.com/match/123',
   });
   await new Promise((resolve) => setImmediate(resolve));
 
-  assert.equal(setupResult.gameLink.value, 'https://example.com/match/123');
+  assert.equal(setupResult.gameLink.value, 'https://boardgamearena.com/match/123');
   setupResult.formData.value.forEach((entry, index) => {
     entry.points = index === 0 ? 10 : 8;
   });
-  setupResult.gameLink.value = 'https://example.com/match/456';
+  setupResult.gameLink.value = 'https://boardgamearena.com/match/456';
   await setupResult.submitResults();
 
   const submission = requests.find(
     (request) => request.name === 'submitMatchResults'
   );
-  assert.equal(submission.payload.game_link, 'https://example.com/match/456');
+  assert.equal(
+    submission.payload.game_link,
+    'https://boardgamearena.com/match/456'
+  );
 
   setupResult.gameLink.value = 'javascript:alert(1)';
   await setupResult.submitResults();
@@ -192,5 +206,76 @@ test('match result form loads, submits, validates, and resets the game link', as
   );
 
   setupResult.initFormData();
-  assert.equal(setupResult.gameLink.value, 'https://example.com/match/123');
+  assert.equal(
+    setupResult.gameLink.value,
+    'https://boardgamearena.com/match/123'
+  );
+});
+
+test('match result form validates URL length and configured domains', async () => {
+  const { requests, setupResult } = mountForm({
+    allowedDomains: ['customplatform.org'],
+  });
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.ok(
+    requests.some((request) => request.name === 'fetchAllowedGameLinkDomains')
+  );
+  assert.equal(
+    setupResult.validateGameLink('https://customplatform.org/match'),
+    true
+  );
+  assert.equal(
+    setupResult.validateGameLink('https://sub.customplatform.org/match'),
+    true
+  );
+  assert.match(
+    setupResult.validateGameLink('https://fakecustomplatform.org/match'),
+    /customplatform\.org/
+  );
+  assert.match(
+    setupResult.validateGameLink('https://customplatform.org.attacker.com'),
+    /customplatform\.org/
+  );
+  assert.match(
+    setupResult.validateGameLink(
+      `https://customplatform.org/${'a'.repeat(500)}`
+    ),
+    /500 characters/
+  );
+  assert.match(
+    setupResult.validateGameLink('ftp://customplatform.org'),
+    /HTTP or HTTPS/
+  );
+  assert.equal(setupResult.validateGameLink(''), true);
+});
+
+test('match result form defers domain validation when fetching domains fails', async () => {
+  const serverError =
+    'Invalid domain. Only links from customplatform.org are allowed.';
+  let submitCount = 0;
+  const { requests, setupResult } = mountForm({
+    allowedDomainsError: new Error('network error'),
+    submitResponse: async () => {
+      submitCount++;
+      throw { response: { data: { game_link: [serverError] } } };
+    },
+  });
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.equal(
+    setupResult.validateGameLink('https://customplatform.org/match'),
+    true
+  );
+  setupResult.formData.value.forEach((entry) => {
+    entry.points = 1;
+  });
+  setupResult.gameLink.value = 'https://customplatform.org/match';
+  await setupResult.submitResults();
+
+  assert.equal(submitCount, 1);
+  assert.equal(setupResult.gameLinkError.value, serverError);
+  assert.ok(
+    requests.some((request) => request.name === 'fetchAllowedGameLinkDomains')
+  );
 });

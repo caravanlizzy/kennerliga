@@ -24,6 +24,13 @@ export async function fetchSelectedGame(
   return data;
 }
 
+export async function fetchAllowedGameLinkDomains(): Promise<string[]> {
+  const { data } = await api.get<{ domains: string[] }>(
+    'result/match-results/allowed-game-link-domains/'
+  );
+  return data.domains;
+}
+
 /**
  * Win conditions of a result config in the order the form should offer them.
  * Wraps `gameService.fetchWinConditionsForResultConfig` with the ordering the

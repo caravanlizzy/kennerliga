@@ -55,7 +55,10 @@
             type="url"
             label="Game link"
             hint="Optional link to the game session or recording."
+            maxlength="500"
             :rules="[validateGameLink]"
+            :error="Boolean(gameLinkError)"
+            :error-message="gameLinkError"
           >
             <template #prepend>
               <q-icon name="link" />
@@ -119,6 +122,7 @@ import { ref, computed, watch, onMounted } from 'vue';
 import {
   fetchMatchResults,
   fetchOrderedWinConditions,
+  fetchAllowedGameLinkDomains,
   fetchSelectedGame,
   submitMatchResults,
 } from 'src/services/resultService';
@@ -179,7 +183,13 @@ const factions = ref<Faction[]>([]);
 const formData = ref<FormDataEntry[]>([]);
 const gameLink = ref('');
 const initialGameLink = ref('');
+const gameLinkError = ref('');
+const allowedGameLinkDomains = ref<string[] | null>(null);
 const isLoading = ref(false);
+
+watch(gameLink, () => {
+  gameLinkError.value = '';
+});
 
 const winConditions = ref<TWinConditionDto[]>([]);
 const selectedWinConditionId = ref<number | null>(null);
@@ -282,22 +292,52 @@ async function fetchResultConfig() {
   resultConfig.value = await fetchResultConfigForGame(selectedGame.game);
 }
 
-function isValidGameLink(value: string) {
+function getGameLinkValidationError(value: string) {
   const link = value.trim();
-  if (!link) return true;
-
-  try {
-    const url = new URL(link);
-    return (
-      ['http:', 'https:'].includes(url.protocol) && Boolean(url.hostname)
-    );
-  } catch {
-    return false;
+  if (!link) return null;
+  if (link.length > 500) {
+    return 'Game link must be 500 characters or fewer.';
   }
+
+  let url: URL;
+  try {
+    url = new URL(link);
+  } catch {
+    return 'Enter a valid HTTP or HTTPS link.';
+  }
+
+  if (!['http:', 'https:'].includes(url.protocol) || !url.hostname) {
+    return 'Enter a valid HTTP or HTTPS link.';
+  }
+
+  const allowedDomains = allowedGameLinkDomains.value;
+  if (
+    allowedDomains?.length &&
+    !allowedDomains.some((domain) => {
+      const hostname = url.hostname.toLowerCase();
+      const allowedDomain = domain.toLowerCase();
+      return (
+        hostname === allowedDomain || hostname.endsWith(`.${allowedDomain}`)
+      );
+    })
+  ) {
+    return `Only links from ${allowedDomains.join(', ')} are allowed.`;
+  }
+
+  return null;
 }
 
 function validateGameLink(value: string) {
-  return isValidGameLink(value) || 'Enter a valid HTTP or HTTPS link.';
+  return getGameLinkValidationError(value) ?? true;
+}
+
+async function loadAllowedGameLinkDomains() {
+  allowedGameLinkDomains.value = null;
+  try {
+    allowedGameLinkDomains.value = await fetchAllowedGameLinkDomains();
+  } catch {
+    // Keep URL validation active and let the API make the final domain decision.
+  }
 }
 
 async function loadWinConditions() {
@@ -382,6 +422,7 @@ async function fetchExistingResults() {
 
 function initFormData() {
   gameLink.value = initialGameLink.value;
+  gameLinkError.value = '';
   if (!members.value || members.value.length === 0) {
     formData.value = [];
     return;
@@ -415,7 +456,11 @@ watch(
     if (props.selectedGameId) {
       isLoading.value = true;
       try {
-        await Promise.all([fetchResultConfig(), fetchFactions()]);
+        await Promise.all([
+          fetchResultConfig(),
+          fetchFactions(),
+          loadAllowedGameLinkDomains(),
+        ]);
         await loadWinConditions();
         const hasResults = await fetchExistingResults();
         if (!hasResults) {
@@ -506,10 +551,12 @@ function handleTieBreaker202(data: {
 }
 
 async function submitResults() {
-  if (!isValidGameLink(gameLink.value)) {
+  const gameLinkValidationError = getGameLinkValidationError(gameLink.value);
+  if (gameLinkValidationError) {
+    gameLinkError.value = gameLinkValidationError;
     $q.notify({
       type: 'negative',
-      message: 'Enter a valid HTTP or HTTPS link.',
+      message: gameLinkValidationError,
     });
     return;
   }
@@ -606,11 +653,21 @@ async function submitResults() {
       return;
     }
   } catch (err: unknown) {
-    const error = err as { response?: { data?: { detail?: string } } };
+    const error = err as {
+      response?: {
+        data?: { detail?: string; game_link?: string | string[] };
+      };
+    };
     const data = error?.response?.data;
+    const linkError = Array.isArray(data?.game_link)
+      ? data.game_link[0]
+      : data?.game_link;
+    if (linkError) {
+      gameLinkError.value = linkError;
+    }
     $q.notify({
       type: 'negative',
-      message: data?.detail || 'Error saving results.',
+      message: linkError || data?.detail || 'Error saving results.',
     });
   }
 }

@@ -10,7 +10,11 @@ from services.standings_snapshot import rebuild_game_snapshot, rebuild_league_sn
 from season.models import Season
 from season.serializer import SeasonSerializer
 from .models import Result
-from .serializers import MatchResultSubmissionSerializer, ResultSerializer
+from .serializers import (
+    MatchResultSubmissionSerializer,
+    ResultSerializer,
+    get_allowed_game_link_domains,
+)
 from .services import finalize_results, get_game_standings_data, get_tie_groups
 
 
@@ -471,3 +475,7 @@ class MatchResultViewSet(ViewSet):
     def seasons_with_results(self, request):
         seasons = Season.objects.filter(results__isnull=False).distinct()
         return Response(SeasonSerializer(seasons, many=True).data)
+
+    @action(detail=False, methods=["get"], url_path="allowed-game-link-domains")
+    def allowed_game_link_domains(self, request):
+        return Response({"domains": get_allowed_game_link_domains()})

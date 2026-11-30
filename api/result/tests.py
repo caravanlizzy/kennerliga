@@ -267,6 +267,26 @@ class ResultAPITests(TestCase):
                 validate_game_link_domain("https://sub.customplatform.org/match/1"),
                 "https://sub.customplatform.org/match/1",
             )
+            response = self.client.get(
+                "/api/result/match-results/allowed-game-link-domains/"
+            )
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.data["domains"], ["customplatform.org"])
+
+    def test_allowed_game_link_domains_endpoint_uses_fallback_domains(self):
+        from unittest.mock import patch
+
+        with patch("result.serializers.PLATFORMS_CONFIG_PATH") as config_path:
+            config_path.exists.return_value = False
+            response = self.client.get(
+                "/api/result/match-results/allowed-game-link-domains/"
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.data["domains"],
+            ["boardgamearena.com", "yucata.de", "boardgamers.space"],
+        )
 
     def test_deleting_match_results_clears_game_link(self):
         profile2 = self._add_second_member()
