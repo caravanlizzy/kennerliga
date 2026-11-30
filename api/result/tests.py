@@ -122,7 +122,7 @@ class ResultAPITests(TestCase):
         data = {
             "selected_game": self.selected_game.id,
             "win_condition": self.win_condition.id,
-            "game_link": "https://example.com/match/123",
+            "game_link": "https://boardgamearena.com/table?table=123",
             "results": [
                 {
                     "player_profile": self.profile.id,
@@ -149,7 +149,7 @@ class ResultAPITests(TestCase):
         self.assertEqual(response.status_code, 201)
         self.selected_game.refresh_from_db()
         self.assertEqual(
-            self.selected_game.game_link, "https://example.com/match/123"
+            self.selected_game.game_link, "https://boardgamearena.com/table?table=123"
         )
 
         res1 = Result.objects.get(player_profile=self.profile)
@@ -162,7 +162,7 @@ class ResultAPITests(TestCase):
     def test_game_link_can_be_created_edited_omitted_and_cleared(self):
         profile2 = self._add_second_member()
         data = self._match_result_payload(profile2)
-        data["game_link"] = "https://example.com/match/123"
+        data["game_link"] = "https://boardgamearena.com/table?table=123"
 
         response = self.client.post("/api/result/match-results/", data, format="json")
         self.assertEqual(response.status_code, 201)
@@ -184,9 +184,9 @@ class ResultAPITests(TestCase):
         response = self.client.post("/api/result/match-results/", data, format="json")
         self.assertEqual(response.status_code, 201)
         self.selected_game.refresh_from_db()
-        self.assertEqual(self.selected_game.game_link, "https://example.com/match/123")
+        self.assertEqual(self.selected_game.game_link, "https://boardgamearena.com/table?table=123")
 
-        data["game_link"] = "https://example.com/match/456"
+        data["game_link"] = "https://boardgamers.space/game/456"
         response = self.client.post("/api/result/match-results/", data, format="json")
         self.assertEqual(response.status_code, 201)
         self.selected_game.refresh_from_db()
@@ -202,7 +202,18 @@ class ResultAPITests(TestCase):
         profile2 = self._add_second_member()
         data = self._match_result_payload(profile2)
 
-        for game_link in ("ftp://example.com/match", "javascript:alert(1)"):
+        invalid_links = (
+            "ftp://example.com/match",
+            "javascript:alert(1)",
+            "https://example.com/match/123",
+            "https://google.com/search?q=game",
+            "https://evil-boardgamearena.com/table/123",
+            "https://boardgamearena.com.attacker.com/table/123",
+            "https://yucata.com/game/123",
+            "https://fake-boardgamers.space/game/123",
+        )
+
+        for game_link in invalid_links:
             with self.subTest(game_link=game_link):
                 data["game_link"] = game_link
                 response = self.client.post(
@@ -214,10 +225,53 @@ class ResultAPITests(TestCase):
                 self.selected_game.refresh_from_db()
                 self.assertEqual(self.selected_game.game_link, "")
 
+    def test_valid_game_link_domains_are_accepted(self):
+        profile2 = self._add_second_member()
+        data = self._match_result_payload(profile2)
+
+        valid_links = (
+            "https://boardgamearena.com/table?table=123456",
+            "https://en.boardgamearena.com/archive?table=123456",
+            "http://www.boardgamearena.com/table?table=123456",
+            "https://yucata.de/en/Game/123456",
+            "http://www.yucata.de/de/Game/123456",
+            "https://boardgamers.space/game/123456",
+            "https://www.boardgamers.space/game/123456",
+        )
+
+        for game_link in valid_links:
+            with self.subTest(game_link=game_link):
+                data["game_link"] = game_link
+                response = self.client.post(
+                    "/api/result/match-results/", data, format="json"
+                )
+                self.assertEqual(response.status_code, 201)
+                self.selected_game.refresh_from_db()
+                self.assertEqual(self.selected_game.game_link, game_link)
+
+    def test_platforms_json_dynamic_domain_loading(self):
+        from unittest.mock import patch, mock_open
+        from result.serializers import get_allowed_game_link_domains, validate_game_link_domain
+
+        domains = get_allowed_game_link_domains()
+        self.assertIn("boardgamearena.com", domains)
+        self.assertIn("yucata.de", domains)
+        self.assertIn("boardgamers.space", domains)
+
+        # Verify that adding a custom domain in platforms config dynamically allows it
+        mock_data = '[{"id": "custom", "name": "Custom Platform", "domains": ["customplatform.org"]}]'
+        with patch("builtins.open", mock_open(read_data=mock_data)):
+            custom_domains = get_allowed_game_link_domains()
+            self.assertEqual(custom_domains, ("customplatform.org",))
+            self.assertEqual(
+                validate_game_link_domain("https://sub.customplatform.org/match/1"),
+                "https://sub.customplatform.org/match/1",
+            )
+
     def test_deleting_match_results_clears_game_link(self):
         profile2 = self._add_second_member()
         data = self._match_result_payload(profile2)
-        data["game_link"] = "https://example.com/match/123"
+        data["game_link"] = "https://boardgamearena.com/table?table=123"
         response = self.client.post("/api/result/match-results/", data, format="json")
         self.assertEqual(response.status_code, 201)
 

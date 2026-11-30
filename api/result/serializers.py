@@ -1,7 +1,67 @@
+import json
+from pathlib import Path
+from urllib.parse import urlparse
+from django.conf import settings
 from django.core.validators import URLValidator
 from rest_framework import serializers
 from game.models import ResultConfig, Faction, TieBreaker, WinCondition, WinConditionOption
 from .models import Result, EloChange
+
+
+PLATFORMS_CONFIG_PATH = (
+    getattr(settings, "BASE_DIR", Path(__file__).resolve().parent.parent)
+    / "platforms.json"
+)
+
+
+def get_allowed_game_link_domains():
+    if PLATFORMS_CONFIG_PATH.exists():
+        try:
+            with open(PLATFORMS_CONFIG_PATH, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            domains = []
+            for item in data:
+                if isinstance(item, dict):
+                    for domain in item.get("domains", []):
+                        if isinstance(domain, str) and domain.strip():
+                            d = domain.strip().lower()
+                            if d not in domains:
+                                domains.append(d)
+            if domains:
+                return tuple(domains)
+        except Exception:
+            pass
+    return (
+        "boardgamearena.com",
+        "yucata.de",
+        "boardgamers.space",
+    )
+
+
+def format_allowed_domains(domains):
+    if not domains:
+        return ""
+    if len(domains) == 1:
+        return domains[0]
+    if len(domains) == 2:
+        return f"{domains[0]} and {domains[1]}"
+    return f"{', '.join(domains[:-1])}, and {domains[-1]}"
+
+
+def validate_game_link_domain(value):
+    if not value:
+        return value
+    parsed = urlparse(value)
+    hostname = (parsed.hostname or "").lower()
+    allowed_domains = get_allowed_game_link_domains()
+    if not any(
+        hostname == domain or hostname.endswith("." + domain)
+        for domain in allowed_domains
+    ):
+        raise serializers.ValidationError(
+            f"Invalid domain. Only links from {format_allowed_domains(allowed_domains)} are allowed."
+        )
+    return value
 
 
 class MatchResultSubmissionSerializer(serializers.Serializer):
@@ -10,7 +70,10 @@ class MatchResultSubmissionSerializer(serializers.Serializer):
         allow_blank=True,
         allow_null=True,
         max_length=500,
-        validators=[URLValidator(schemes=["http", "https"])],
+        validators=[
+            URLValidator(schemes=["http", "https"]),
+            validate_game_link_domain,
+        ],
     )
 
 

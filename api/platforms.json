@@ -1,0 +1,23 @@
+[
+  {
+    "id": "bga",
+    "name": "Board Game Arena",
+    "domains": [
+      "boardgamearena.com"
+    ]
+  },
+  {
+    "id": "yucata",
+    "name": "Yucata",
+    "domains": [
+      "yucata.de"
+    ]
+  },
+  {
+    "id": "bgs",
+    "name": "Boardgamers Space",
+    "domains": [
+      "boardgamers.space"
+    ]
+  }
+]
