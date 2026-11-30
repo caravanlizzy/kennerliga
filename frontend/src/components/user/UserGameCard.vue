@@ -118,6 +118,7 @@ function onPlaysClick(e: Event) {
 
   const query: Record<string, string> = {
     tab: 'matches',
+    unify_related: 'true',
   };
   if (props.profileId != null) {
     query.player = String(props.profileId);

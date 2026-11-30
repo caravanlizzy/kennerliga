@@ -285,7 +285,7 @@ const recordsMap = computed(() => {
 function onTopGameClick(game: TPlayerGameStat) {
   const gId = game.id ?? game.game_id;
   if (!gId) return;
-  const query: Record<string, string> = { tab: 'matches' };
+  const query: Record<string, string> = { tab: 'matches', unify_related: 'true' };
   if (props.profileId != null) {
     query.player = String(props.profileId);
   } else if (props.profileName) {
@@ -300,7 +300,7 @@ function onTopGameClick(game: TPlayerGameStat) {
 
 function onRecordClick(record: TPlayerGameRecord) {
   if (!record.game_id) return;
-  const query: Record<string, string> = { tab: 'matches' };
+  const query: Record<string, string> = { tab: 'matches', unify_related: 'true' };
   if (props.profileId != null) {
     query.player = String(props.profileId);
   } else if (props.profileName) {

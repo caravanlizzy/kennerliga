@@ -208,10 +208,19 @@ watch(
   }
 );
 
+watch(
+  () => route.query.unify_related,
+  (val) => {
+    unifyRelated.value = val === 'true' || val === '1';
+  }
+);
+
 // Filters
 const selectedYears = ref<number[]>([]);
 const selectedPlayerCounts = ref<string[]>([]);
-const unifyRelated = ref(false);
+const unifyRelated = ref(
+  route.query.unify_related === 'true' || route.query.unify_related === '1'
+);
 const availablePlayerCounts = computed(() => {
   const min = Math.max(2, stats.value?.game?.min_players ?? 2);
   const max = Math.min(4, Math.max(min, stats.value?.game?.max_players ?? 4));
