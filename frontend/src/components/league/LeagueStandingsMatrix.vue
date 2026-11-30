@@ -104,17 +104,30 @@
                   </q-icon>
                 </div>
                 <div
-                  v-if="col.platformName"
-                  class="text-grey-7 text-weight-medium"
-                  :class="{ ellipsis: isMobile }"
+                  v-if="col.platformName || col.gameLink"
+                  class="text-grey-7 text-weight-medium row items-center no-wrap justify-center"
                   :style="{
                     fontSize: '0.55rem',
                     lineHeight: 1,
                     marginTop: '2px',
-                    ...(isMobile ? { maxWidth: '56px' } : {}),
                   }"
                 >
-                  {{ col.platformName }}
+                  <span
+                    v-if="col.platformName"
+                    :class="{ ellipsis: isMobile }"
+                    :style="isMobile ? { maxWidth: '44px' } : {}"
+                  >
+                    {{ col.platformName }}
+                  </span>
+                  <a
+                    v-if="col.gameLink"
+                    :href="col.gameLink"
+                    target="_blank"
+                    class="text-primary q-ml-xs decoration-none link-icon-hover"
+                    @click.stop
+                  >
+                    <q-icon name="open_in_new" size="10px" />
+                  </a>
                 </div>
                 <div
                   v-if="!isMobile && col.selectedByName"
@@ -167,13 +180,33 @@
                   </div>
 
                   <div
-                    v-if="col.platformName || col.selectedByName"
+                    v-if="col.platformName || col.gameLink || col.selectedByName"
                     class="q-mb-xs text-caption text-grey-7"
                     style="font-size: 0.7rem; line-height: 1.3"
                   >
                     <div v-if="col.platformName">
                       <span class="text-grey-5">Platform:</span>
                       {{ col.platformName }}
+                      <a
+                        v-if="col.gameLink"
+                        :href="col.gameLink"
+                        target="_blank"
+                        class="text-primary q-ml-xs decoration-none link-icon-hover"
+                        @click.stop
+                      >
+                        <q-icon name="open_in_new" size="12px" />
+                      </a>
+                    </div>
+                    <div v-else-if="col.gameLink">
+                      <span class="text-grey-5">Game Link:</span>
+                      <a
+                        :href="col.gameLink"
+                        target="_blank"
+                        class="text-primary q-ml-xs decoration-none link-icon-hover"
+                        @click.stop
+                      >
+                        <q-icon name="open_in_new" size="12px" />
+                      </a>
                     </div>
                     <div v-if="col.selectedByName">
                       <span class="text-grey-5">Selected by:</span>
@@ -567,6 +600,7 @@ type TStandingsColumn = QTableColumn & {
   gameName?: string;
   selectedByName?: string | null;
   platformName?: string | null;
+  gameLink?: string | null;
   hasPoints?: boolean;
   settings?: { name: string; value: string }[];
 };
@@ -653,6 +687,7 @@ const tableColumns = computed<TStandingsColumn[]>(() => {
       gameName: game.game_name,
       selectedByName: game.selected_by_name,
       platformName: game.platform_name,
+      gameLink: game.game_link,
       hasPoints: game.has_points,
       settings: game.settings,
     });
@@ -828,5 +863,15 @@ function getRankBgClass(rank: number | undefined) {
 }
 .hover-settings-icon:hover {
   color: var(--q-primary) !important;
+}
+.link-icon-hover {
+  transition: opacity 0.2s ease;
+  opacity: 0.7;
+}
+.link-icon-hover:hover {
+  opacity: 1;
+}
+.decoration-none {
+  text-decoration: none;
 }
 </style>

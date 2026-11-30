@@ -64,6 +64,7 @@ def _serialize_selected_game(sg) -> Dict:
         "game_name": sg.game.name,
         "game_short_name": sg.game.short_name,
         "platform_name": sg.game.platform.name,
+        "game_link": sg.game_link,
         "has_points": configs[0].has_points if configs else True,
         "selected_by_id": sg.profile.id if sg.profile else None,
         "selected_by_name": sg.profile.profile_name if sg.profile else None,

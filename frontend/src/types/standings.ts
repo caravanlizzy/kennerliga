@@ -105,6 +105,7 @@ export type TStandingsSelectedGame = {
   game_name: string;
   game_short_name: string;
   platform_name?: string;
+  game_link?: string;
   has_points: boolean;
   selected_by_id?: number | null;
   selected_by_name?: string | null;
