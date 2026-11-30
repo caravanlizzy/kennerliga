@@ -281,13 +281,17 @@
                 :key="option.id"
                 class="col-auto"
               >
-                <q-toggle
-                  v-model="findSelectedOption(option.id).value"
-                  :label="option.name"
-                  dense
-                  color="primary"
-                  class="font-weight-600"
-                />
+                <div class="row items-center no-wrap q-gutter-x-sm">
+                  <span class="text-weight-bold text-grey-8">{{ option.name }}:</span>
+                  <SmoothSwitch
+                    :model-value="findSelectedOption(option.id).value"
+                    :options="[
+                      { label: 'Off', value: false },
+                      { label: 'On', value: true }
+                    ]"
+                    @update:model-value="findSelectedOption(option.id).value = $event"
+                  />
+                </div>
               </div>
             </div>
           </div>
@@ -384,6 +388,7 @@
 <script setup lang="ts">
 import KennerSelect from 'components/base/KennerSelect.vue';
 import KennerButton from 'components/base/KennerButton.vue';
+import SmoothSwitch from 'components/base/SmoothSwitch.vue';
 import { useResponsive } from 'src/composables/responsive';
 import {
   getPlatformColor,

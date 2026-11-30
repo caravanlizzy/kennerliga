@@ -156,11 +156,14 @@
                     </q-card-section>
 
                     <q-card-section class="q-pa-md">
-                      <div class="row items-center q-mb-md">
-                        <q-toggle
+                      <div class="row items-center no-wrap q-gutter-x-sm q-mb-md">
+                        <span class="text-weight-bold text-grey-8">Has choices:</span>
+                        <SmoothSwitch
                           v-model="opt.has_choices"
-                          label="Has choices"
-                          color="primary"
+                          :options="[
+                            { label: 'Off', value: false },
+                            { label: 'On', value: true }
+                          ]"
                           @update:model-value="
                             () => ensureMinimumChoices(opt.ref)
                           "
@@ -402,13 +405,14 @@
                                     "
                                   />
                                 </div>
-                                <div class="col-12 row items-center no-wrap">
-                                  <q-toggle
+                                <div class="col-12 row items-center no-wrap q-gutter-x-sm q-mt-xs">
+                                  <span class="text-caption text-weight-bold text-grey-7">Negate (NOT):</span>
+                                  <SmoothSwitch
                                     v-model="cond.negate"
-                                    label="Negate (NOT)"
-                                    dense
-                                    color="red"
-                                    class="text-caption"
+                                    :options="[
+                                      { label: 'Off', value: false },
+                                      { label: 'On', value: true }
+                                    ]"
                                   />
                                 </div>
                               </div>
@@ -475,6 +479,7 @@ import KennerInput from 'components/base/KennerInput.vue';
 import KennerSelect from 'components/base/KennerSelect.vue';
 import KennerButton from 'components/base/KennerButton.vue';
 import KennerTooltip from 'components/base/KennerTooltip.vue';
+import SmoothSwitch from 'components/base/SmoothSwitch.vue';
 import { useRouter } from 'vue-router';
 import CreateResultConfig from 'components/game/CreateResultConfig.vue';
 import { TPlatform, TResultConfig } from 'src/types';

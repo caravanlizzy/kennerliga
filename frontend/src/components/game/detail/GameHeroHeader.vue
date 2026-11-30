@@ -120,17 +120,19 @@
         <!-- Merge Platforms Toggle -->
         <div
           v-if="game.has_related_games"
-          :class="isMobile ? 'col-12 q-mt-xs' : 'col-12 col-sm-auto'"
+          :class="isMobile ? 'col-12 q-mt-sm' : 'col-12 col-sm-auto'"
         >
-          <q-toggle
-            :model-value="unifyRelated"
-            label="Merge platforms"
-            color="primary"
-            dense
-            left-label
-            class="text-weight-medium text-grey-8"
-            @update:model-value="$emit('update:unifyRelated', $event)"
-          />
+          <div class="row items-center no-wrap q-gutter-x-sm">
+            <span class="text-weight-medium text-grey-8">Merge platforms:</span>
+            <SmoothSwitch
+              :model-value="unifyRelated"
+              :options="[
+                { label: 'Off', value: false },
+                { label: 'On', value: true }
+              ]"
+              @update:model-value="$emit('update:unifyRelated', $event)"
+            />
+          </div>
         </div>
       </div>
     </q-card-section>
@@ -141,6 +143,7 @@
 import KennerButton from 'components/base/KennerButton.vue';
 import KennerSelect from 'components/base/KennerSelect.vue';
 import KennerPlayerCountFilter from 'components/base/KennerPlayerCountFilter.vue';
+import SmoothSwitch from 'components/base/SmoothSwitch.vue';
 import type { TGameDetailInfo } from 'src/types';
 import { useResponsive } from 'src/composables/responsive';
 

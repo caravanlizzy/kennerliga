@@ -95,11 +95,11 @@ watch(
   }
 
   &--active {
-    background: rgba(0, 150, 136, 0.2);
+    background: rgba(0, 150, 136, 0.3);
   }
 
   .body--dark &--active {
-    background: rgba(0, 150, 136, 0.35);
+    background: rgba(0, 150, 136, 0.5);
   }
 
   &__thumb {

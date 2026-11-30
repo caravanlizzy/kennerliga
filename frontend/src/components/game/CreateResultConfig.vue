@@ -15,7 +15,13 @@
                 Who starts the first round?
               </div>
             </div>
-            <q-toggle v-model="hasStartingPlayerOrder" dense />
+            <SmoothSwitch
+              v-model="hasStartingPlayerOrder"
+              :options="[
+                { label: 'Off', value: false },
+                { label: 'On', value: true }
+              ]"
+            />
           </div>
 
           <q-separator spaced />
@@ -28,7 +34,13 @@
                 Enable victory points / scoring
               </div>
             </div>
-            <q-toggle v-model="hasPoints" dense />
+            <SmoothSwitch
+              v-model="hasPoints"
+              :options="[
+                { label: 'Off', value: false },
+                { label: 'On', value: true }
+              ]"
+            />
           </div>
 
           <!-- Point system -->
@@ -62,7 +74,13 @@
                 Different factions / starting conditions
               </div>
             </div>
-            <q-toggle v-model="isAsymmetric" dense />
+            <SmoothSwitch
+              v-model="isAsymmetric"
+              :options="[
+                { label: 'Off', value: false },
+                { label: 'On', value: true }
+              ]"
+            />
           </div>
 
           <div v-if="isAsymmetric" class="q-pl-sm q-pr-sm q-mt-sm">
@@ -186,20 +204,13 @@
                   </div>
 
                   <div class="col-auto">
-                    <q-btn-toggle
+                    <SmoothSwitch
                       v-model="wc.condition_type"
-                      @update:model-value="(val) => onConditionTypeChange(wc, val)"
                       :options="[
                         { label: 'Points', value: 'POINTS' },
-                        { label: 'Outcome', value: 'OPTION' },
+                        { label: 'Outcome', value: 'OPTION' }
                       ]"
-                      no-caps
-                      dense
-                      color="grey-3"
-                      text-color="grey-8"
-                      toggle-color="primary"
-                      toggle-text-color="white"
-                      unelevated
+                      @update:model-value="(val) => onConditionTypeChange(wc, val)"
                     />
                   </div>
 
@@ -399,6 +410,7 @@ import KennerSelect from 'components/base/KennerSelect.vue';
 import KennerInput from 'components/base/KennerInput.vue';
 import KennerButton from 'components/base/KennerButton.vue';
 import ListCreator from 'components/lists/ListCreator.vue';
+import SmoothSwitch from 'components/base/SmoothSwitch.vue';
 import { fetchStartingPointSystems } from 'src/services/gameService';
 import {
   TFaction,

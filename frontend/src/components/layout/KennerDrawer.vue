@@ -136,11 +136,12 @@
             </q-item-label>
           </q-item-section>
           <q-item-section side>
-            <q-toggle
+            <SmoothSwitch
               :model-value="notificationsSubscribed"
-              :loading="notificationsLoading"
-              dense
-              color="primary"
+              :options="[
+                { label: 'Off', value: false },
+                { label: 'On', value: true }
+              ]"
               @update:model-value="toggleNotifications"
             >
               <KennerTooltip>
@@ -150,7 +151,7 @@
                     : 'Enable notifications'
                 }}
               </KennerTooltip>
-            </q-toggle>
+            </SmoothSwitch>
           </q-item-section>
         </q-item>
 
@@ -206,6 +207,7 @@ import KennerButton from 'components/base/KennerButton.vue';
 import DrawerItem from 'components/base/DrawerItem.vue';
 import DrawerSubGroup from 'components/base/DrawerSubGroup.vue';
 import KennerTooltip from 'components/base/KennerTooltip.vue';
+import SmoothSwitch from 'components/base/SmoothSwitch.vue';
 import {
   isPushNotificationSupported,
   isPushNotificationSubscribed,

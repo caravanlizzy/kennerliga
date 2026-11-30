@@ -61,18 +61,23 @@
 
     <!-- Boolean condition -->
     <div v-else-if="restrictToOption">
-      <q-toggle
-        color="accent"
-        dense
-        :model-value="restrictionChoice.booleanActive"
-        @update:model-value="
-          restrictionChoice.booleanActive = !restrictionChoice.booleanActive;
-          updateRestriction();
-        "
-        :label="conditionalLabel"
-        class="q-mt-xs"
-      />
-      <div class="text-caption text-grey-7 q-pl-xs q-mt-xs">
+      <div class="row items-center no-wrap q-gutter-x-sm q-mt-xs">
+        <span class="text-caption text-weight-bold text-grey-7"
+          >Required state:</span
+        >
+        <SmoothSwitch
+          :model-value="restrictionChoice.booleanActive"
+          :options="[
+            { label: 'Inactive', value: false },
+            { label: 'Active', value: true }
+          ]"
+          @update:model-value="
+            restrictionChoice.booleanActive = $event;
+            updateRestriction();
+          "
+        />
+      </div>
+      <div class="text-caption text-grey-7 q-pl-xs q-mt-sm">
         Applies only if the selected option is
         {{ restrictionChoice.booleanActive ? 'active' : 'inactive' }}.
       </div>
@@ -88,6 +93,7 @@
 <script setup lang="ts">
 import KennerSelect from 'components/base/KennerSelect.vue';
 import KennerButton from 'components/base/KennerButton.vue';
+import SmoothSwitch from 'components/base/SmoothSwitch.vue';
 import { computed, inject, ref, Ref } from 'vue';
 import { TGameOption } from 'src/types';
 

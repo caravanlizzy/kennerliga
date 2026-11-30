@@ -30,12 +30,17 @@
         <!-- Toggles -->
         <div class="row q-col-gutter-md">
           <div class="col-12 col-sm-6">
-            <q-toggle
-              :model-value="gameOption.hasChoices"
-              @update:model-value="updateHasChoices"
-              label="Choices"
-              dense
-            />
+            <div class="row items-center no-wrap q-gutter-x-sm q-mb-xs">
+              <span class="text-weight-bold text-grey-8">Choices:</span>
+              <SmoothSwitch
+                :model-value="gameOption.hasChoices"
+                :options="[
+                  { label: 'Off', value: false },
+                  { label: 'On', value: true }
+                ]"
+                @update:model-value="updateHasChoices"
+              />
+            </div>
             <div
               v-if="gameOption.hasChoices"
               class="text-caption text-grey-7 q-pl-xs q-mt-xs"
@@ -45,15 +50,20 @@
           </div>
 
           <div class="col-12 col-sm-6">
-            <q-toggle
-              label="Conditions"
-              :model-value="hasRestrictions"
-              @update:model-value="
-                hasRestrictions = !hasRestrictions;
-                deleteRestriction();
-              "
-              dense
-            />
+            <div class="row items-center no-wrap q-gutter-x-sm q-mb-xs">
+              <span class="text-weight-bold text-grey-8">Conditions:</span>
+              <SmoothSwitch
+                :model-value="hasRestrictions"
+                :options="[
+                  { label: 'Off', value: false },
+                  { label: 'On', value: true }
+                ]"
+                @update:model-value="
+                  hasRestrictions = !hasRestrictions;
+                  deleteRestriction();
+                "
+              />
+            </div>
             <div class="text-caption text-grey-7 q-pl-xs q-mt-xs">
               Only apply this option when another option meets a condition.
             </div>
@@ -111,6 +121,7 @@
 <script setup lang="ts">
 import KennerInput from 'components/base/KennerInput.vue';
 import KennerButton from 'components/base/KennerButton.vue';
+import SmoothSwitch from 'components/base/SmoothSwitch.vue';
 import { inject, ref } from 'vue';
 import GameOptionChoiceCreate from 'components/game/GameOptionChoiceCreate.vue';
 import GameOptionRestrictionCreate from 'components/game/GameOptionRestrictionCreate.vue';

@@ -58,10 +58,13 @@
         </q-item-section>
 
         <q-item-section side>
-          <q-toggle
+          <SmoothSwitch
             v-model="notificationsEnabled"
+            :options="[
+              { label: 'Off', value: false },
+              { label: 'On', value: true }
+            ]"
             :disable="!supported || permissionDenied || loading"
-            color="primary"
             @update:model-value="onToggleNotifications"
           />
         </q-item-section>
@@ -73,6 +76,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { Notify } from 'quasar';
+import SmoothSwitch from 'components/base/SmoothSwitch.vue';
 import {
   isPushNotificationSupported,
   isPushNotificationSubscribed,
