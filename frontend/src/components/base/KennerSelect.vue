@@ -45,7 +45,6 @@ defineProps<{
   }
 
   .q-field__control {
-    height: 36px !important;
     min-height: 36px !important;
   }
 
