@@ -110,7 +110,7 @@
           ]"
         />
 
-        <!-- Win Condition Option (only for OPTION-type WCs) -->
+        <!-- Win Condition Outcome (only for OPTION-type WCs) -->
         <div
           v-if="winConditionIsOption && selectedWinCondition?.options?.length"
           class="q-mt-xs"

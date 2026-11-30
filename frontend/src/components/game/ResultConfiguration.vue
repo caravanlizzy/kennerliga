@@ -144,11 +144,11 @@
               :color="wc.condition_type === 'POINTS' ? 'primary' : 'secondary'"
               class="text-weight-bold"
             >
-              {{ wc.condition_type === 'POINTS' ? 'Points' : 'Option' }}
+              {{ wc.condition_type === 'POINTS' ? 'Points' : 'Outcome' }}
             </q-badge>
           </div>
 
-          <!-- Options -->
+          <!-- Outcomes -->
           <div
             v-if="wc.condition_type === 'OPTION' && wc.options?.length"
             class="row q-gutter-xs q-mt-xs q-ml-md"

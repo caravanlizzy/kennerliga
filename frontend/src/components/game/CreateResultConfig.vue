@@ -124,7 +124,7 @@
                 <div class="text-body2">Win conditions</div>
                 <div class="text-caption text-grey-7">
                   Each win condition carries its own tie-breakers and (for
-                  option-based wins) selectable options.
+                  list-based wins) selectable outcomes.
                 </div>
               </div>
               <KennerButton
@@ -177,7 +177,7 @@
                     </div>
                   </div>
 
-                  <div class="col">
+                  <div class="col" v-if="wc.condition_type !== 'POINTS'">
                     <KennerInput
                       v-model="wc.name"
                       label="Win condition name"
@@ -188,9 +188,10 @@
                   <div class="col-auto">
                     <q-btn-toggle
                       v-model="wc.condition_type"
+                      @update:model-value="(val) => onConditionTypeChange(wc, val)"
                       :options="[
                         { label: 'Points', value: 'POINTS' },
-                        { label: 'Option', value: 'OPTION' },
+                        { label: 'Outcome', value: 'OPTION' },
                       ]"
                       no-caps
                       dense
@@ -214,18 +215,18 @@
                   </div>
                 </div>
 
-                <!-- Options (only for OPTION type) -->
+                <!-- Outcomes (only for OPTION type) -->
                 <div
                   v-if="wc.condition_type === 'OPTION'"
                   class="q-mt-md q-pl-md"
                 >
                   <div class="row items-center justify-between q-mb-xs">
-                    <div class="text-subtitle2">Options</div>
+                    <div class="text-subtitle2">Outcomes</div>
                     <KennerButton
                       flat
                       dense
                       icon="add"
-                      label="Add option"
+                      label="Add outcome"
                       color="primary"
                       size="sm"
                       @click="addWinConditionOption(wc)"
@@ -236,7 +237,7 @@
                     v-if="!wc.options.length"
                     class="text-caption text-grey-7 q-mt-xs"
                   >
-                    No options defined yet.
+                    No outcomes defined yet.
                   </div>
 
                   <div v-else>
@@ -270,7 +271,7 @@
                       <div class="col">
                         <KennerInput
                           v-model="opt.name"
-                          label="Option name"
+                          label="Outcome name"
                           placeholder="e.g. Built the wonder, Eliminated all rivals..."
                           dense
                         />
@@ -540,6 +541,15 @@ function moveWinCondition(index: number, direction: 'up' | 'down') {
   winConditionsUi.value[newIndex] = temp;
 }
 
+function onConditionTypeChange(
+  wc: UiWinCondition,
+  val: TWinConditionType
+): void {
+  if (val === 'OPTION' && wc.name === 'Points') {
+    wc.name = '';
+  }
+}
+
 function addWinConditionOption(wc: UiWinCondition): void {
   wc.options.push({ id: newRef(), name: '' });
 }
@@ -605,7 +615,7 @@ const factions = computed<TFaction[]>(() => {
 
 const winConditions = computed<TWinCondition[]>(() => {
   return winConditionsUi.value.map((wc) => ({
-    name: wc.name,
+    name: wc.condition_type === 'POINTS' ? 'Points' : wc.name,
     condition_type: wc.condition_type,
     options:
       wc.condition_type === 'OPTION'
