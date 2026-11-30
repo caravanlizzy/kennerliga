@@ -613,7 +613,7 @@ def get_game_detailed_statistics(
         if row["factions"]:
             faction_results_map[row["factions"]][r_id] = item
 
-    # If unifying related games, we group factions by name.
+    # If merging platform variants, we group factions by name.
     # We collect all faction IDs that share names with the primary game's factions.
     name_to_ids = defaultdict(list)
     if unify_related:

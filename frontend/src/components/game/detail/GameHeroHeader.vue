@@ -117,14 +117,14 @@
           />
         </div>
 
-        <!-- Unify Related Games Toggle -->
+        <!-- Merge Platforms Toggle -->
         <div
           v-if="game.has_related_games"
           :class="isMobile ? 'col-12 q-mt-xs' : 'col-12 col-sm-auto'"
         >
           <q-toggle
             :model-value="unifyRelated"
-            label="Unify related games"
+            label="Merge platforms"
             color="primary"
             dense
             left-label

@@ -91,7 +91,7 @@
           <q-card-section class="q-pa-lg">
             <section class="q-mb-xl">
               <h2 class="text-h6 q-my-none q-mb-md text-weight-bold">
-                Related Games
+                Platform Variants
               </h2>
 
               <q-banner
@@ -102,7 +102,7 @@
                 <template #avatar>
                   <q-icon name="warning" />
                 </template>
-                Related game details could not be loaded. The linked game IDs
+                Platform variant details could not be loaded. The linked game IDs
                 are shown below.
               </q-banner>
 
@@ -111,7 +111,7 @@
                 rounded
                 class="bg-grey-2 text-grey-8"
               >
-                No related games configured.
+                No platform variants configured.
               </q-banner>
 
               <q-list v-else bordered separator class="rounded-borders">

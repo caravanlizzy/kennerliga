@@ -74,7 +74,7 @@
             </section>
 
             <section>
-              <div class="text-h6 q-mb-md text-grey-8">Related Games</div>
+              <div class="text-h6 q-mb-md text-grey-8">Platform Variants</div>
               <RelatedGamesSelector
                 v-model="relatedGameIds"
                 :games="gamesForManagement"
