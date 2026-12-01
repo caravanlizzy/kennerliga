@@ -339,6 +339,9 @@ def get_game_detailed_statistics(
         "win_conditions": win_conditions,
         "tie_breakers": tie_breakers,
         "has_related_games": game.related_games.exists(),
+        "related_platforms": [
+            g.platform.name for g in game.related_games.select_related("platform").all()
+        ],
         "options": [
             {
                 "id": opt.id,

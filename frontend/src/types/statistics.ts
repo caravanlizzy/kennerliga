@@ -282,6 +282,7 @@ export type TGameDetailInfo = {
   win_conditions: string[];
   tie_breakers: string[];
   has_related_games: boolean;
+  related_platforms: string[];
   options: {
     id: number;
     name: string;

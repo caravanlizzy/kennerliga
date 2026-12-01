@@ -123,7 +123,16 @@
           :class="isMobile ? 'col-12 q-mt-sm' : 'col-12 col-sm-auto'"
         >
           <div class="row items-center no-wrap q-gutter-x-sm">
-            <span class="text-weight-medium text-grey-8">Merge platforms:</span>
+            <div class="column">
+              <span class="text-weight-medium text-grey-8">Merge platforms:</span>
+              <div
+                v-if="game.related_platforms?.length"
+                class="text-caption text-grey-6 q-mt-xs"
+                style="line-height: 1"
+              >
+                Includes: {{ game.related_platforms.join(', ') }}
+              </div>
+            </div>
             <SmoothSwitch
               :model-value="unifyRelated"
               :options="[
