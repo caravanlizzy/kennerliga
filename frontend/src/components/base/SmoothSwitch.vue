@@ -6,6 +6,7 @@
       'smooth-switch--hide-labels': hideLabels,
     }"
     role="tablist"
+    @click="toggle"
   >
     <div class="smooth-switch__thumb" :style="thumbStyle" />
     <button
@@ -17,7 +18,7 @@
       :aria-selected="isActive(opt.value)"
       class="smooth-switch__option"
       :class="{ 'is-active': isActive(opt.value) }"
-      @click="select(opt.value)"
+      @click.stop="select(opt.value)"
     >
       <q-icon
         v-if="opt.icon"
@@ -63,8 +64,19 @@ function isActive(v: T) {
   return model.value === v;
 }
 
+function toggle() {
+  if (props.options.length === 2) {
+    const nextIndex = (activeIndex.value + 1) % 2;
+    model.value = props.options[nextIndex].value;
+  }
+}
+
 function select(v: T) {
-  model.value = v;
+  if (props.options.length === 2) {
+    toggle();
+  } else {
+    model.value = v;
+  }
 }
 
 function updateThumb() {
