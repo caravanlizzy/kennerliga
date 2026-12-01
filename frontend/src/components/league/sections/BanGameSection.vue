@@ -65,6 +65,7 @@ import { storeToRefs } from 'pinia';
 import ContentSection from 'components/base/ContentSection.vue';
 import KennerButton from 'components/base/KennerButton.vue';
 import { useMyLeagueStore } from 'src/composables/myLeague';
+import { useUpdateStore } from 'stores/updateStore';
 import { banGame } from 'src/services/gameService';
 import type { TSeasonParticipantDto, TSelectedGameDto } from 'src/types';
 
@@ -98,6 +99,7 @@ const candidates = computed<TBanCandidate[]>(() => {
 async function performBan(selectedGameId?: number, skip = false) {
   if (myProfileId.value == null || leagueId.value == null) return;
   banning.value = true;
+  const updateStore = useUpdateStore();
   try {
     await banGame({
       profileId: myProfileId.value,
@@ -106,6 +108,7 @@ async function performBan(selectedGameId?: number, skip = false) {
       skip,
     });
     await updateLeagueData();
+    void updateStore.emit('/league/');
   } catch (e) {
     console.error('Error banning game:', e);
   } finally {

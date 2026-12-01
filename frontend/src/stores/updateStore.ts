@@ -93,8 +93,26 @@ export const useUpdateStore = defineStore('update', () => {
     }
   }
 
+  /**
+   * Manually trigger listeners for a topic.
+   * Useful to propagate local actions immediately without waiting for the poll.
+   */
+  async function emit(topic: string) {
+    const topicListeners = listeners.value.get(topic);
+    if (!topicListeners) return;
+
+    for (const listener of topicListeners) {
+      try {
+        await listener();
+      } catch (e) {
+        console.error(`Error in update listener for topic ${topic}:`, e);
+      }
+    }
+  }
+
   return {
     subscribe,
     unsubscribe,
+    emit,
   };
 });

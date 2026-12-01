@@ -133,6 +133,7 @@ import {
 import { useQuasar } from 'quasar';
 import { storeToRefs } from 'pinia';
 import { useLeagueStore } from 'stores/leagueStore';
+import { useUpdateStore } from 'stores/updateStore';
 import KennerButton from 'components/base/KennerButton.vue';
 import LoadingSpinner from 'components/base/LoadingSpinner.vue';
 import TieBreakerBanner from 'components/league/TieBreakerBanner.vue';
@@ -644,6 +645,7 @@ async function submitResults() {
     if (response.status === 201 || response.status === 200) {
       $q.notify({ type: 'positive', message: 'Result saved.' });
       emit('submitted', props.selectedGameId);
+      void useUpdateStore().emit('/league/');
       tieBreakerRequired.value = false;
       return;
     }
