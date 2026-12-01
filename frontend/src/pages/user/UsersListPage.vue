@@ -1,82 +1,81 @@
 <template>
   <div
-    class="filter-toolbar row items-center justify-between"
+    class="filter-toolbar row items-center justify-end"
     :class="isMobile ? 'q-mb-xs filter-toolbar--mobile' : 'q-mb-md'"
   >
-    <div
-      class="filter-controls row items-center"
-      :class="isMobile ? 'q-col-gutter-xs' : 'q-col-gutter-md'"
-    >
-      <!-- Player Count Filter -->
-      <div class="filter-item row items-center">
-        <KennerPlayerCountFilter
-          v-model="selectedPlayerCounts"
-          :available-counts="availablePlayerCounts"
-          label="Players:"
-        />
-      </div>
-
-      <!-- Years Multi-select Filter -->
-      <div class="filter-item row items-center q-gutter-x-xs">
-        <div
-          class="row items-center text-caption text-weight-bold text-grey-8 filter-label"
-        >
-          <q-icon
-            name="calendar_today"
-            :size="isMobile ? '14px' : '16px'"
-            class="q-mr-xs text-primary"
-          />
-          <span v-if="!isMobile">Years:</span>
-        </div>
-        <q-select
-          v-model="selectedYears"
-          :options="availableYears"
-          multiple
-          clearable
-          dense
-          outlined
-          options-dense
-          placeholder="All Years"
-          :display-value="
-            !selectedYears || selectedYears.length === 0
-              ? 'All Years'
-              : selectedYears
-                  .slice()
-                  .sort((a, b) => b - a)
-                  .join(', ')
-          "
-          class="bg-white rounded-borders years-select"
-          :class="isMobile ? 'years-select--mobile' : ''"
-        >
-          <template v-slot:prepend>
-            <q-icon name="event" size="xs" color="grey-6" />
-          </template>
-        </q-select>
-      </div>
-    </div>
-
     <!-- Toggle Highlights Button -->
-    <div class="row items-center">
-      <KennerButton
-        flat
-        dense
-        size="sm"
-        color="primary"
-        :icon="showHighlights ? 'expand_less' : 'military_tech'"
-        :label="
-          showHighlights
-            ? 'Hide Player Leaderboards'
-            : 'Show Player Leaderboards'
-        "
-        @click="showHighlights = !showHighlights"
-      />
-    </div>
+    <KennerButton
+      flat
+      dense
+      size="sm"
+      color="primary"
+      :icon="showHighlights ? 'expand_less' : 'military_tech'"
+      :label="
+        showHighlights
+          ? 'Hide Player Leaderboards'
+          : 'Show Player Leaderboards'
+      "
+      @click="showHighlights = !showHighlights"
+    />
   </div>
 
   <!-- Collapsible Highlights Section -->
   <q-slide-transition>
     <div v-show="showHighlights" class="q-mb-lg">
       <q-card flat bordered class="q-pa-md bg-grey-1 rounded-borders">
+        <!-- Filters inside the expandable section -->
+        <div
+          class="filter-controls row items-center q-mb-md"
+          :class="isMobile ? 'q-col-gutter-xs' : 'q-col-gutter-md'"
+        >
+          <!-- Player Count Filter -->
+          <div class="filter-item row items-center">
+            <KennerPlayerCountFilter
+              v-model="selectedPlayerCounts"
+              :available-counts="availablePlayerCounts"
+              label="Players:"
+            />
+          </div>
+
+          <!-- Years Multi-select Filter -->
+          <div class="filter-item row items-center q-gutter-x-xs">
+            <div
+              class="row items-center text-caption text-weight-bold text-grey-8 filter-label"
+            >
+              <q-icon
+                name="calendar_today"
+                :size="isMobile ? '14px' : '16px'"
+                class="q-mr-xs text-primary"
+              />
+              <span v-if="!isMobile">Years:</span>
+            </div>
+            <q-select
+              v-model="selectedYears"
+              :options="availableYears"
+              multiple
+              clearable
+              dense
+              outlined
+              options-dense
+              placeholder="All Years"
+              :display-value="
+                !selectedYears || selectedYears.length === 0
+                  ? 'All Years'
+                  : selectedYears
+                      .slice()
+                      .sort((a, b) => b - a)
+                      .join(', ')
+              "
+              class="bg-white rounded-borders years-select"
+              :class="isMobile ? 'years-select--mobile' : ''"
+            >
+              <template v-slot:prepend>
+                <q-icon name="event" size="xs" color="grey-6" />
+              </template>
+            </q-select>
+          </div>
+        </div>
+
         <PlayerStatistics
           :years="selectedYears"
           :player-counts="playerCountsParam"
