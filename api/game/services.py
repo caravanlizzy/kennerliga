@@ -24,7 +24,7 @@ def create_selected_game(
         return selected_game
 
 
-def create_ban_decision(league, profile, selected_game=None, manage_only=False):
+def create_ban_decision(league, profile, selected_game=None, skipped_ban=False, manage_only=False):
     """
     Records a player's ban decision for a league.
     Automatically advances the league's turn unless manage_only is True.
@@ -33,7 +33,10 @@ def create_ban_decision(league, profile, selected_game=None, manage_only=False):
         ban_decision, _ = BanDecision.objects.update_or_create(
             league=league,
             player_banning=profile,
-            defaults={"selected_game": selected_game},
+            defaults={
+                "selected_game": selected_game,
+                "skipped_ban": skipped_ban
+            },
         )
 
         if not manage_only and league:

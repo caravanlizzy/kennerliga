@@ -510,6 +510,7 @@ class BanDecisionSerializer(serializers.ModelSerializer):
             "player_banning_name",
             "selected_game_id",
             "selected_game_name",
+            "skipped_ban",
             "league",
             "created_at",
         ]
@@ -542,5 +543,6 @@ class BanDecisionSerializer(serializers.ModelSerializer):
             league=validated_data["league"],
             profile=validated_data["player_banning"],
             selected_game=validated_data.get("selected_game"),
+            skipped_ban=validated_data.get("skipped_ban", False),
             manage_only=manage_only,
         )
