@@ -129,8 +129,6 @@ def build_live_events_timeline(
         candidate_times = []
         for p in league_picks:
             candidate_times.append(p.created_at)
-            if getattr(p, "updated_at", None):
-                candidate_times.append(p.updated_at)
         for b in league_bans:
             candidate_times.append(b.created_at)
         event_time = max(candidate_times)

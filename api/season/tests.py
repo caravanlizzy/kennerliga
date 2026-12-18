@@ -910,6 +910,43 @@ class LiveEventsAPITests(TestCase):
         self.assertTrue(ban_events[0]["data"]["skippedBan"])
         self.assertEqual(ban_events[0]["data"]["playerName"], "Player 2")
 
+    def test_league_running_timestamp_ignores_game_link_update(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        self.league1.status = LeagueStatus.PLAYING
+        self.league1.save()
+
+        historical_time = timezone.now() - timedelta(days=1)
+        SelectedGame.objects.filter(league=self.league1).update(
+            created_at=historical_time,
+            updated_at=historical_time,
+        )
+        BanDecision.objects.filter(league=self.league1).update(
+            created_at=historical_time
+        )
+
+        url = f"/api/season/live-events/?league_id={self.league1.id}"
+        before_response = self.client.get(url)
+        before_event = next(
+            event
+            for event in before_response.data
+            if event["type"] == "LEAGUE_RUNNING"
+        )
+
+        self.pick1.game_link = "https://example.com/live-match/123"
+        self.pick1.save(update_fields=["game_link", "updated_at"])
+
+        after_response = self.client.get(url)
+        after_event = next(
+            event
+            for event in after_response.data
+            if event["type"] == "LEAGUE_RUNNING"
+        )
+
+        self.assertEqual(after_event["timestamp"], before_event["timestamp"])
+
     def test_live_events_game_finished_includes_selected_game_id_and_game_link(self):
         from result.models import Result
 
