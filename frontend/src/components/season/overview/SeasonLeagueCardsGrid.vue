@@ -179,6 +179,7 @@ defineEmits<{
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: 16px;
+  align-content: start;
 }
 .league-overview-card {
   background: var(--kenner-card-bg, #ffffff);

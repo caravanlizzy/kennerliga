@@ -222,7 +222,7 @@ async function loadWinners() {
         leagueId: x.league.id,
         points: x.league_points ?? null,
       }))
-      .filter((x) => x.username !== '');
+      .filter((x) => x.username !== '' || x.profileName !== '');
   } catch (err) {
     console.error('Failed to load season winners:', err);
     winners.value = [];
