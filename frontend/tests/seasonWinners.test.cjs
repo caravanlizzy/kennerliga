@@ -17,7 +17,7 @@ function loadSeasonWinners(winnersData) {
 
   vm.runInNewContext(code, {
     exports,
-    defineProps: () => ({ seasonId: 1 }),
+    defineProps: () => ({ seasonId: 1, standingsMap: {} }),
     require(name) {
       if (name === 'vue') {
         return {
@@ -38,11 +38,16 @@ function loadSeasonWinners(winnersData) {
             isCurrentUser: () => false,
             resolveAvatarShape: () => undefined,
             resolveAvatarColor: () => undefined,
+            formatPoints: (points) => {
+              const value = Number(points);
+              return value % 1 === 0 ? value.toFixed(0) : String(value);
+            },
           }),
         };
       }
       if (
         name === 'components/season/LeagueLevel.vue' ||
+        name === 'components/season/SeasonChampionPlacements.vue' ||
         name === 'components/ui/UserAvatar.vue'
       ) {
         return {};
@@ -98,14 +103,35 @@ test('ignores leagues without winner records but keeps profile-only winners', as
   assert.equal(component.championWinner.value.profileName, 'Unaffiliated Player');
 });
 
-test('league card grid tracks do not stretch to fill excess vertical space', () => {
-  const component = fs.readFileSync(
-    'src/components/season/overview/SeasonLeagueCardsGrid.vue',
-    'utf8'
-  );
+test('champions show always-visible standings summaries and formatted points', () => {
+  const component = fs.readFileSync(winnersComponentPath, 'utf8');
 
-  assert.ok(
-    /\.league-cards-grid\s*\{[^}]*align-content:\s*start;/s.test(component),
-    'league grid should size rows to their contents'
+  assert.equal((component.match(/<SeasonChampionPlacements/g) ?? []).length, 2);
+  assert.match(component, /:standings="standingsMap\[championWinner\.leagueId\]\?\.standings"/);
+  assert.match(component, /:standings="standingsMap\[item\.leagueId\]\?\.standings"/);
+  assert.match(component, /formatPoints\(championWinner\.points\)/);
+  assert.match(component, /formatPoints\(item\.points\)/);
+  assert.doesNotMatch(component, /:league-id="(?:championWinner|item)\.leagueId"/);
+});
+
+test('league winners are emphasized above their placements with a small gap', () => {
+  const component = fs.readFileSync(winnersComponentPath, 'utf8');
+
+  assert.match(component, /size="32px"\s+border/);
+  assert.match(component, /&__name\s*\{\s*font-size:\s*0\.9rem/);
+  assert.match(component, /class="league-card__placements"/);
+  assert.match(component, /&__placements\s*\{\s*margin-top:\s*4px/);
+});
+
+test('all-league overview defaults to standings and removes the cards view', () => {
+  const page = fs.readFileSync('src/pages/season/SeasonOverviewPage.vue', 'utf8');
+
+  assert.match(page, /const activeAllView = ref<AllViewMode>\('standings'\)/);
+  assert.doesNotMatch(page, /SeasonLeagueCardsGrid|value:\s*'cards'/);
+  assert.match(
+    page,
+    /if \(queryView === 'cards'\)\s*\{\s*activeAllView\.value = 'standings'/
   );
+  assert.match(page, /value: 'picks'/);
+  assert.match(page, /value: 'results'/);
 });

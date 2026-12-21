@@ -40,6 +40,7 @@
       <SeasonOverviewPodium
         v-if="isSeasonCompleted"
         :season-id="seasonId"
+        :standings-map="standingsMap"
         :is-mobile="isMobile"
       />
 
@@ -88,26 +89,7 @@
 
       <!-- VIEW B: ALL LEAGUES (OVERVIEW) -->
       <div v-else class="all-leagues-view column q-gutter-y-md">
-        <!-- 1. League Cards Grid / List Overview -->
-        <SeasonLeagueCardsGrid
-          v-if="activeAllView === 'cards'"
-          :sorted-leagues="sortedLeagues"
-          :standings-map="standingsMap"
-          :is-mobile="isMobile"
-          :is-user-in-league="isUserInLeague"
-          :league-display-name="leagueDisplayName"
-          :league-status-color="leagueStatusColor"
-          :get-members-for-league="getMembersForLeague"
-          :get-member-shape="getMemberShape"
-          :get-member-color="getMemberColor"
-          :is-current-user="isCurrentUser"
-          :format-points="formatPoints"
-          @select-league="selectLeague"
-        />
-
-        <!-- 2, 3, 4. All Leagues Sections (Standings, Picks, Results) -->
         <SeasonAllLeaguesSection
-          v-else
           :active-all-view="activeAllView"
           :sorted-leagues="sortedLeagues"
           :standings-map="standingsMap"
@@ -139,7 +121,6 @@ import SeasonProgressBar from 'components/season/SeasonProgressBar.vue';
 import SeasonOverviewPodium from 'components/season/overview/SeasonOverviewPodium.vue';
 import SeasonControlsToolbar from 'components/season/overview/SeasonControlsToolbar.vue';
 import SeasonSingleLeagueSection from 'components/season/overview/SeasonSingleLeagueSection.vue';
-import SeasonLeagueCardsGrid from 'components/season/overview/SeasonLeagueCardsGrid.vue';
 import SeasonAllLeaguesSection from 'components/season/overview/SeasonAllLeaguesSection.vue';
 import { useUserStore } from 'stores/userStore';
 import { useUpdateStore } from 'stores/updateStore';
@@ -158,8 +139,7 @@ const userStore = useUserStore();
 const updateStore = useUpdateStore();
 const { isMobile } = useResponsive();
 const { user, isAdmin } = storeToRefs(userStore);
-const { isCurrentUser, resolveAvatarShape, resolveAvatarColor, formatPoints } =
-  useUserProfileDisplay();
+const { resolveAvatarShape, resolveAvatarColor } = useUserProfileDisplay();
 
 const seasonId = Number(route.params.id);
 
@@ -171,12 +151,12 @@ const loading = ref(true);
 const error = ref<string | null>(null);
 
 type LeagueViewMode = 'standings' | 'picks' | 'results' | 'all';
-type AllViewMode = 'cards' | 'standings' | 'picks' | 'results';
+type AllViewMode = 'standings' | 'picks' | 'results';
 
 // Navigation state
 const selectedLeagueId = ref<number | 'all'>('all');
 const activeLeagueView = ref<LeagueViewMode>('standings');
-const activeAllView = ref<AllViewMode>('cards');
+const activeAllView = ref<AllViewMode>('standings');
 
 const leagueOptions = computed(() => [
   {
@@ -218,11 +198,6 @@ const leagueViewOptions = computed(() => [
 ]);
 
 const allViewOptions = computed(() => [
-  {
-    label: isMobile.value ? 'Cards' : 'League Cards',
-    value: 'cards',
-    icon: 'dashboard',
-  },
   {
     label: isMobile.value ? 'Standings' : 'Standings Matrix',
     value: 'standings',
@@ -413,7 +388,10 @@ function initFromRouteQuery() {
 
   if (queryView) {
     if (selectedLeagueId.value === 'all') {
-      if (['cards', 'standings', 'picks', 'results'].includes(queryView)) {
+      if (queryView === 'cards') {
+        activeAllView.value = 'standings';
+        updateUrlQuery();
+      } else if (['standings', 'picks', 'results'].includes(queryView)) {
         activeAllView.value = queryView as AllViewMode;
       }
     } else {

@@ -87,11 +87,15 @@
                 v-if="championWinner.points != null"
                 class="champion-score text-caption text-weight-bold text-amber-10 q-mt-xs"
               >
-                {{ championWinner.points }}
+                {{ formatPoints(championWinner.points) }}
                 {{ Number(championWinner.points) === 1 ? 'pt' : 'pts' }}
               </div>
             </div>
           </div>
+          <SeasonChampionPlacements
+            :champion-profile-id="championWinner.profileId"
+            :standings="standingsMap[championWinner.leagueId]?.standings"
+          />
         </div>
       </div>
 
@@ -112,44 +116,51 @@
           <div
             v-for="item in otherLeagueWinners"
             :key="`${item.username}-${item.level}`"
-            class="league-card row items-center justify-between"
+            class="league-card"
             :class="{ 'league-card--me': isMe(item.username) }"
           >
-            <div class="row items-center q-gutter-x-sm no-wrap ellipsis">
-              <LeagueLevel badge :level="item.level" />
-              <UserAvatar
-                :display-username="item.profileName || item.username"
-                :navigation-name="item.username"
-                :shape="getAvatarShape(item)"
-                :color="getAvatarColor(item)"
-                size="28px"
-                border
-              />
-              <div class="column no-wrap ellipsis">
-                <span
-                  class="league-card__name text-body2 text-weight-bold ellipsis"
-                  :class="{ 'text-primary': isMe(item.username) }"
-                >
-                  {{ item.profileName || item.username }}
-                </span>
-                <span
-                  v-if="
-                    item.profileName &&
-                    item.username &&
-                    item.profileName !== item.username
-                  "
-                  class="league-card__handle text-caption text-grey-6 ellipsis"
-                >
-                  @{{ item.username }}
-                </span>
+            <div class="league-card__summary row items-center justify-between">
+              <div class="row items-center q-gutter-x-sm no-wrap ellipsis">
+                <LeagueLevel badge :level="item.level" />
+                <UserAvatar
+                  :display-username="item.profileName || item.username"
+                  :navigation-name="item.username"
+                  :shape="getAvatarShape(item)"
+                  :color="getAvatarColor(item)"
+                  size="32px"
+                  border
+                />
+                <div class="column no-wrap ellipsis">
+                  <span
+                    class="league-card__name text-body2 text-weight-bold ellipsis"
+                    :class="{ 'text-primary': isMe(item.username) }"
+                  >
+                    {{ item.profileName || item.username }}
+                  </span>
+                  <span
+                    v-if="
+                      item.profileName &&
+                      item.username &&
+                      item.profileName !== item.username
+                    "
+                    class="league-card__handle text-caption text-grey-6 ellipsis"
+                  >
+                    @{{ item.username }}
+                  </span>
+                </div>
+              </div>
+              <div
+                v-if="item.points != null"
+                class="league-card__points text-caption text-weight-bold text-grey-8 q-ml-sm shrink-0"
+              >
+                {{ formatPoints(item.points) }} pts
               </div>
             </div>
-            <div
-              v-if="item.points != null"
-              class="league-card__points text-caption text-weight-bold text-grey-8 q-ml-sm shrink-0"
-            >
-              {{ item.points }} pts
-            </div>
+            <SeasonChampionPlacements
+              class="league-card__placements"
+              :champion-profile-id="item.profileId"
+              :standings="standingsMap[item.leagueId]?.standings"
+            />
           </div>
         </div>
       </div>
@@ -160,8 +171,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { fetchSeasonLeagueWinners } from 'src/services/seasonService';
-import type { AvatarShape } from 'src/types';
+import type { AvatarShape, TSeasonLeagueStandings } from 'src/types';
 import LeagueLevel from 'components/season/LeagueLevel.vue';
+import SeasonChampionPlacements from 'components/season/SeasonChampionPlacements.vue';
 import UserAvatar from 'components/ui/UserAvatar.vue';
 import { useUserProfileDisplay } from 'src/composables/userProfileDisplay';
 
@@ -178,12 +190,19 @@ interface WinnerEntry {
 
 const props = defineProps<{
   seasonId: number;
+  standingsMap: Record<number, TSeasonLeagueStandings>;
 }>();
+
+const standingsMap = computed(() => props.standingsMap ?? {});
 
 const loading = ref<boolean>(false);
 const winners = ref<WinnerEntry[]>([]);
-const { isCurrentUser, resolveAvatarShape, resolveAvatarColor } =
-  useUserProfileDisplay();
+const {
+  isCurrentUser,
+  resolveAvatarShape,
+  resolveAvatarColor,
+  formatPoints,
+} = useUserProfileDisplay();
 
 function isMe(username: string): boolean {
   return isCurrentUser(undefined, username);
@@ -442,8 +461,12 @@ const otherLeagueWinners = computed(() => {
   }
 
   &__name {
-    font-size: 0.8rem;
+    font-size: 0.9rem;
     line-height: 1.2;
+  }
+
+  &__placements {
+    margin-top: 4px;
   }
 
   &__handle {

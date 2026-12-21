@@ -12,19 +12,21 @@
           Season Champions
         </div>
         <div class="text-caption text-grey-6">
-          Podium winners and league champions
+          League champions and their standings
         </div>
       </div>
     </div>
-    <SeasonWinners :season-id="seasonId" />
+    <SeasonWinners :season-id="seasonId" :standings-map="standingsMap" />
   </div>
 </template>
 
 <script setup lang="ts">
 import SeasonWinners from 'components/season/SeasonWinners.vue';
+import type { TSeasonLeagueStandings } from 'src/types';
 
 defineProps<{
   seasonId: number;
+  standingsMap: Record<number, TSeasonLeagueStandings>;
   isMobile: boolean;
 }>();
 </script>
