@@ -9,6 +9,7 @@ from league.models import GameStanding, LeagueStatus
 from services.standings_snapshot import rebuild_game_snapshot, rebuild_league_snapshot
 from season.models import Season
 from season.serializer import SeasonSerializer
+from . import queries
 from .models import Result
 from .serializers import (
     MatchResultSubmissionSerializer,
@@ -162,9 +163,15 @@ class MatchResultViewSet(ViewSet):
                 selected_game.save(update_fields=["game_link", "updated_at"])
 
         game_standings = get_game_standings_data(league, selected_game.id)
+        game_records = {}
+        if any(result.points is not None and result.points >= 2 for result in saved):
+            game_records = queries.get_game_records_map()
+
         return Response(
             {
-                "results": ResultSerializer(saved, many=True).data,
+                "results": ResultSerializer(
+                    saved, many=True, context={"game_records": game_records}
+                ).data,
                 "game_standings": game_standings,
             },
             status=status.HTTP_201_CREATED,

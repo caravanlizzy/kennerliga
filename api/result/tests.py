@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 from django.test import TestCase
 from rest_framework.test import APIClient
 from user.models import User, PlayerProfile, Platform
@@ -12,6 +14,7 @@ from game.models import (
     StartingPointSystem,
 )
 from result.models import Result
+from result.queries import get_game_records_map
 
 
 class ResultAPITests(TestCase):
@@ -107,6 +110,84 @@ class ResultAPITests(TestCase):
         result = Result.objects.get(player_profile=self.profile)
         self.assertEqual(result.points, 10)
         self.assertEqual(result.position, 1)
+
+    def test_submit_match_result_calculates_game_records_once(self):
+        profile2 = self._add_second_member()
+        data = self._match_result_payload(profile2)
+
+        with patch(
+            "result.queries.get_game_records_map", wraps=get_game_records_map
+        ) as records_map:
+            response = self.client.post(
+                "/api/result/match-results/", data, format="json"
+            )
+
+        self.assertEqual(response.status_code, 201)
+        records_map.assert_called_once_with()
+        self.assertEqual(
+            {
+                result["player_profile"]: result["is_record"]
+                for result in response.data["results"]
+            },
+            {self.profile.id: True, profile2.id: False},
+        )
+
+    def test_submit_match_result_preserves_existing_higher_record(self):
+        profile2 = self._add_second_member()
+        previous_game = SelectedGame.objects.create(
+            game=self.game, league=self.league, profile=profile2
+        )
+        Result.objects.create(
+            player_profile=profile2,
+            selected_game=previous_game,
+            league=self.league,
+            season=self.season,
+            win_condition=self.win_condition,
+            points=12,
+            position=1,
+        )
+
+        with patch(
+            "result.queries.get_game_records_map", wraps=get_game_records_map
+        ) as records_map:
+            response = self.client.post(
+                "/api/result/match-results/",
+                self._match_result_payload(profile2),
+                format="json",
+            )
+
+        self.assertEqual(response.status_code, 201)
+        records_map.assert_called_once_with()
+        self.assertEqual(
+            {
+                result["player_profile"]: result["is_record"]
+                for result in response.data["results"]
+            },
+            {self.profile.id: False, profile2.id: False},
+        )
+
+    def test_submit_match_result_skips_record_calculation_below_threshold(self):
+        profile2 = self._add_second_member()
+        data = self._match_result_payload(profile2)
+        data["results"][0]["points"] = 1
+        data["results"][1]["points"] = 0
+
+        with patch(
+            "result.queries.get_game_records_map", wraps=get_game_records_map
+        ) as records_map:
+            response = self.client.post(
+                "/api/result/match-results/", data, format="json"
+            )
+
+        self.assertEqual(response.status_code, 201)
+        records_map.assert_not_called()
+        self.assertEqual(
+            {
+                result["player_profile"]: result["is_record"]
+                for result in response.data["results"]
+            },
+            {self.profile.id: False, profile2.id: False},
+        )
 
     def test_submit_match_result_with_tie(self):
         # Create another player
