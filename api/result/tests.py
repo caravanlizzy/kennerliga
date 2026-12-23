@@ -189,6 +189,140 @@ class ResultAPITests(TestCase):
             {self.profile.id: False, profile2.id: False},
         )
 
+    def test_result_lists_calculate_records_once_and_preserve_ties(self):
+        profile2 = self._add_second_member()
+        for profile in (self.profile, profile2):
+            Result.objects.create(
+                selected_game=self.selected_game,
+                player_profile=profile,
+                points=10,
+                position=1,
+                league=self.league,
+                season=self.season,
+            )
+
+        for endpoint in (
+            f"/api/result/match-results/?selected_game={self.selected_game.id}",
+            f"/api/result/results/?selected_game={self.selected_game.id}",
+        ):
+            with self.subTest(endpoint=endpoint):
+                with patch(
+                    "result.queries.get_game_records_map", wraps=get_game_records_map
+                ) as records_map:
+                    response = self.client.get(endpoint)
+
+                self.assertEqual(response.status_code, 200)
+                records_map.assert_called_once_with()
+                self.assertEqual(
+                    [result["is_record"] for result in response.data],
+                    [True, True],
+                )
+
+    def test_selected_game_list_shares_records_calculation_across_games(self):
+        game2 = Game.objects.create(
+            name="Another Game", min_players=1, max_players=4, platform=self.platform
+        )
+        ResultConfig.objects.create(game=game2, has_points=True)
+        selected_game2 = SelectedGame.objects.create(
+            game=game2, league=self.league, profile=self.profile
+        )
+        Result.objects.create(
+            selected_game=self.selected_game,
+            player_profile=self.profile,
+            points=10,
+            position=1,
+            league=self.league,
+            season=self.season,
+        )
+        Result.objects.create(
+            selected_game=selected_game2,
+            player_profile=self.profile,
+            points=7,
+            position=1,
+            league=self.league,
+            season=self.season,
+        )
+
+        with patch(
+            "result.queries.get_game_records_map", wraps=get_game_records_map
+        ) as records_map:
+            response = self.client.get(
+                f"/api/game/selected-games/?league={self.league.id}"
+            )
+
+        self.assertEqual(response.status_code, 200)
+        records_map.assert_called_once_with()
+        result_flags = {
+            result["selected_game"]: result["is_record"]
+            for selected_game in response.data
+            for result in selected_game["results"]
+        }
+        self.assertEqual(
+            result_flags,
+            {self.selected_game.id: True, selected_game2.id: True},
+        )
+
+    def test_result_serializer_record_threshold_and_context(self):
+        from result.serializers import ResultSerializer
+
+        low_result = Result.objects.create(
+            selected_game=self.selected_game,
+            player_profile=self.profile,
+            points=1,
+            position=1,
+            league=self.league,
+            season=self.season,
+        )
+        game_without_points = Game.objects.create(
+            name="No Points", min_players=1, max_players=4, platform=self.platform
+        )
+        ResultConfig.objects.create(game=game_without_points, has_points=False)
+        selected_game_without_points = SelectedGame.objects.create(
+            game=game_without_points, league=self.league, profile=self.profile
+        )
+        no_points_result = Result.objects.create(
+            selected_game=selected_game_without_points,
+            player_profile=self.profile,
+            points=None,
+            position=1,
+            league=self.league,
+            season=self.season,
+        )
+
+        with patch(
+            "result.queries.get_game_records_map", wraps=get_game_records_map
+        ) as records_map:
+            data = ResultSerializer([low_result, no_points_result], many=True).data
+        records_map.assert_not_called()
+        self.assertEqual([result["is_record"] for result in data], [False, False])
+
+        qualifying_result = Result.objects.create(
+            selected_game=self.selected_game,
+            player_profile=self.profile,
+            points=10,
+            position=1,
+            league=self.league,
+            season=self.season,
+        )
+        with patch(
+            "result.queries.get_game_records_map", wraps=get_game_records_map
+        ) as records_map:
+            empty_map_data = ResultSerializer(
+                qualifying_result, context={"game_records": {}}
+            ).data
+        records_map.assert_not_called()
+        self.assertFalse(empty_map_data["is_record"])
+
+        with patch(
+            "result.queries.get_game_records_map", wraps=get_game_records_map
+        ) as records_map:
+            supplied_map_data = ResultSerializer(
+                qualifying_result,
+                context={"game_records": {self.game.id: qualifying_result.points}},
+            ).data
+        records_map.assert_not_called()
+        self.assertTrue(supplied_map_data["is_record"])
+
     def test_submit_match_result_with_tie(self):
         # Create another player
         user2 = User.objects.create(username="user2")

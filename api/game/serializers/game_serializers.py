@@ -100,7 +100,7 @@ class SelectedGameSerializer(serializers.ModelSerializer):
 
     def get_results(self, obj):
         results = obj.result_set.all()
-        return ResultSerializer(results, many=True).data
+        return ResultSerializer(results, many=True, context=self.context).data
 
     def to_representation(self, instance):
         data = super().to_representation(instance)

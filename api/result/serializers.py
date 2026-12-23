@@ -133,11 +133,12 @@ class ResultSerializer(serializers.ModelSerializer):
     def get_is_record(self, obj):
         if obj.points is None or obj.points < 2:
             return False
-        game_records = self.context.get("game_records") if self.context else None
+        game_records = self.context.get("game_records")
         if game_records is None:
             from result.queries import get_game_records_map
 
             game_records = get_game_records_map()
+            self.context["game_records"] = game_records
         sg = getattr(obj, "selected_game", None)
         game_id = getattr(sg, "game_id", None)
         if not game_id:
