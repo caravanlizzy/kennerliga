@@ -104,6 +104,7 @@ def build_full_standings_payload(
     members: Iterable,
     tie_resolutions: Iterable,
     is_season_completed: Optional[bool] = None,
+    game_records: Optional[Dict[int, int]] = None,
 ) -> Dict:
     """Build the full-standings payload for one league from pre-loaded data.
 
@@ -129,7 +130,8 @@ def build_full_standings_payload(
 
     from result.queries import get_game_records_map
 
-    game_records = get_game_records_map()
+    if game_records is None:
+        game_records = get_game_records_map()
 
     league_standing_dict = {ls.player_profile_id: ls for ls in league_standing_list}
 
@@ -468,6 +470,10 @@ def build_full_standings_for_season(leagues: List[League]) -> List[Dict]:
             continue
         completed_by_season[league.season_id] = league.season.is_completed
 
+    from result.queries import get_game_records_map
+
+    game_records = get_game_records_map()
+
     # ---- per-league payload (filter selected_games by ban threshold) -------
     payloads: List[Dict] = []
     for league in leagues:
@@ -486,6 +492,7 @@ def build_full_standings_for_season(leagues: List[League]) -> List[Dict]:
             members=members_for_league,
             tie_resolutions=tie_resolutions_by_league.get(league.id, []),
             is_season_completed=completed_by_season.get(league.season_id, False),
+            game_records=game_records,
         )
         payload.update({"id": league.id, "level": league.level, "name": str(league)})
         payloads.append(payload)

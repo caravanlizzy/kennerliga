@@ -58,6 +58,7 @@ def build_league_scoreboard_payload(
     league: League,
     game_standings: Optional[Iterable[GameStanding]] = None,
     league_standings: Optional[Iterable[LeagueStanding]] = None,
+    game_records: Optional[Dict[int, int]] = None,
 ) -> dict:
     """
     Compose a grid-friendly scoreboard payload for a single league.
@@ -92,7 +93,8 @@ def build_league_scoreboard_payload(
 
     from result.queries import get_game_records_map
 
-    game_records = get_game_records_map()
+    if game_records is None:
+        game_records = get_game_records_map()
 
     rows: List[dict] = []
     for selected_game_id, standings in by_game.items():
@@ -189,11 +191,16 @@ def build_season_scoreboards(leagues: Iterable[League]) -> List[dict]:
     for row in ls_rows:
         ls_by_league[row.league_id].append(row)
 
+    from result.queries import get_game_records_map
+
+    game_records = get_game_records_map()
+
     return [
         build_league_scoreboard_payload(
             league,
             game_standings=gs_by_league.get(league.id, []),
             league_standings=ls_by_league.get(league.id, []),
+            game_records=game_records,
         )
         for league in leagues
     ]

@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 from django.test import TestCase
 from rest_framework.test import APIClient
 
@@ -12,8 +14,9 @@ from season.services import (
     open_registration,
     apply_promotion,
 )
-from league.models import League, LeagueStanding, LeagueStatus
-from game.models import Game, SelectedGame, BanDecision, Platform
+from league.models import GameStanding, League, LeagueStanding, LeagueStatus
+from game.models import Game, ResultConfig, SelectedGame, BanDecision, Platform
+from result.models import Result
 from season_manager import start_new_season
 
 
@@ -1295,3 +1298,186 @@ class SeasonProgressTests(TestCase):
         res_fs = self.client.get(f"/api/season/seasons/{season.id}/full-standings/")
         self.assertEqual(res_fs.status_code, 200)
         self.assertIn("progress", res_fs.data["season"])
+
+
+class SeasonRecordsSharingTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.user = User.objects.create_user(username="records-user", password="password")
+        self.client.force_authenticate(user=self.user)
+
+        self.season = Season.objects.create(
+            year=2026, month=11, status=Season.SeasonStatus.RUNNING
+        )
+        self.profiles = [
+            PlayerProfile.objects.create(profile_name=f"Records Player {index}")
+            for index in range(2)
+        ]
+        self.leagues = []
+        self.selected_games = []
+        self.game = Game.objects.create(
+            name="Records Game", platform=Platform.objects.create(name="Records Platform")
+        )
+        ResultConfig.objects.create(game=self.game, has_points=True)
+
+        for index, profile in enumerate(self.profiles, start=1):
+            participant = SeasonParticipant.objects.create(
+                season=self.season, profile=profile, rank=index
+            )
+            league = League.objects.create(season=self.season, level=index)
+            league.members.add(participant)
+            selected_game = SelectedGame.objects.create(
+                league=league, profile=profile, game=self.game
+            )
+            GameStanding.objects.create(
+                league=league,
+                selected_game=selected_game,
+                player_profile=profile,
+                points=15,
+                rank=1,
+                league_points=25,
+            )
+            self.leagues.append(league)
+            self.selected_games.append(selected_game)
+
+        self.historical_season = Season.objects.create(
+            year=2025, month=11, status=Season.SeasonStatus.DONE
+        )
+        self.historical_league = League.objects.create(
+            season=self.historical_season, level=1
+        )
+        self.historical_selected_game = SelectedGame.objects.create(
+            league=self.historical_league,
+            profile=self.profiles[0],
+            game=self.game,
+        )
+        self.historical_result = Result.objects.create(
+            season=self.historical_season,
+            league=self.historical_league,
+            selected_game=self.historical_selected_game,
+            player_profile=self.profiles[0],
+            points=15,
+            position=1,
+        )
+
+    def _full_standings_record_flags(self, response):
+        self.assertEqual(response.status_code, 200)
+        return [
+            entry["standings"][0]["games"][str(selected_game.id)]["is_record"]
+            for entry, selected_game in zip(
+                response.data["leagues"], self.selected_games
+            )
+        ]
+
+    def _scoreboard_record_flags(self, response):
+        self.assertEqual(response.status_code, 200)
+        return [
+            league["rows"][0]["cells"][0]["is_record"]
+            for league in response.data["leagues"]
+        ]
+
+    def test_full_standings_calculates_records_once_and_refreshes_per_request(self):
+        from result.queries import get_game_records_map
+
+        url = f"/api/season/seasons/{self.season.id}/full-standings/"
+        with patch(
+            "result.queries.get_game_records_map", wraps=get_game_records_map
+        ) as records_map:
+            first_response = self.client.get(url)
+            self.assertEqual(self._full_standings_record_flags(first_response), [True, True])
+
+            Result.objects.filter(pk=self.historical_result.pk).update(points=20)
+            second_response = self.client.get(url)
+
+        self.assertEqual(self._full_standings_record_flags(second_response), [False, False])
+        self.assertEqual(records_map.call_count, 2)
+
+    def test_scoreboards_calculates_records_once_and_refreshes_per_request(self):
+        from result.queries import get_game_records_map
+
+        url = f"/api/season/season-scoreboards/{self.season.id}/scoreboards/"
+        with patch(
+            "result.queries.get_game_records_map", wraps=get_game_records_map
+        ) as records_map:
+            first_response = self.client.get(url)
+            self.assertEqual(self._scoreboard_record_flags(first_response), [True, True])
+
+            Result.objects.filter(pk=self.historical_result.pk).update(points=20)
+            second_response = self.client.get(url)
+
+        self.assertEqual(self._scoreboard_record_flags(second_response), [False, False])
+        self.assertEqual(records_map.call_count, 2)
+
+    def test_standalone_builders_keep_records_fallback(self):
+        from league.services import get_full_standings_data
+        from result.queries import get_game_records_map
+        from season.scoreboard_payload import build_league_scoreboard_payload
+
+        with patch(
+            "result.queries.get_game_records_map", wraps=get_game_records_map
+        ) as records_map:
+            standings = get_full_standings_data(self.leagues[0])
+
+        records_map.assert_called_once_with()
+        self.assertTrue(
+            standings["standings"][0]["games"][str(self.selected_games[0].id)]["is_record"]
+        )
+
+        with patch(
+            "result.queries.get_game_records_map", wraps=get_game_records_map
+        ) as records_map:
+            scoreboard = build_league_scoreboard_payload(self.leagues[0])
+
+        records_map.assert_called_once_with()
+        self.assertTrue(scoreboard["rows"][0]["cells"][1]["is_record"])
+
+    def test_empty_records_maps_are_respected_by_both_builders(self):
+        from league.services import build_full_standings_payload
+        from result.queries import get_game_records_map
+        from season.scoreboard_payload import build_league_scoreboard_payload
+
+        league = self.leagues[0]
+        selected_games = list(
+            SelectedGame.objects.filter(league=league)
+            .select_related("game__platform", "profile")
+            .prefetch_related(
+                "game__resultconfig_set",
+                "selected_options__game_option",
+                "selected_options__choice",
+            )
+        )
+        members = list(league.members.select_related("profile__user"))
+        game_standings = list(GameStanding.objects.filter(league=league))
+
+        with patch(
+            "result.queries.get_game_records_map", wraps=get_game_records_map
+        ) as records_map:
+            standings = build_full_standings_payload(
+                league=league,
+                selected_games=selected_games,
+                league_standing_list=[],
+                game_standings=game_standings,
+                members=members,
+                tie_resolutions=[],
+                game_records={},
+            )
+            scoreboard = build_league_scoreboard_payload(league, game_records={})
+
+        records_map.assert_not_called()
+        self.assertFalse(
+            standings["standings"][0]["games"][str(self.selected_games[0].id)]["is_record"]
+        )
+        self.assertFalse(scoreboard["rows"][0]["cells"][1]["is_record"])
+
+    def test_empty_season_builders_do_not_calculate_records(self):
+        from league.services import build_full_standings_for_season
+        from result.queries import get_game_records_map
+        from season.scoreboard_payload import build_season_scoreboards
+
+        with patch(
+            "result.queries.get_game_records_map", wraps=get_game_records_map
+        ) as records_map:
+            self.assertEqual(build_full_standings_for_season([]), [])
+            self.assertEqual(build_season_scoreboards([]), [])
+
+        records_map.assert_not_called()

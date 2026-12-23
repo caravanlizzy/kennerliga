@@ -52,7 +52,7 @@ class SeasonScoreboardViewSet(ViewSet):
             League.objects.filter(season_id=season.id)
             .select_related("season")
             .prefetch_related(
-                "members__user",
+                "members__profile__user",
                 selected_games_prefetch,
                 standings_prefetch,
                 results_prefetch,
