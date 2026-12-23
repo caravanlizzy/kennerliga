@@ -2,7 +2,7 @@ import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import { api } from 'boot/axios';
 
-const pollInterval = 20000;
+const pollInterval = 10 * 60 * 1000;
 
 export const useUpdateStore = defineStore('update', () => {
   const lastUpdateCheck = ref(new Date().toISOString());
