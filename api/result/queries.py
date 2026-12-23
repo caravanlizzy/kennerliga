@@ -6,17 +6,20 @@ from season.models import Season
 from game.models import ResultConfig
 
 
-def get_game_records_map() -> dict[int, int]:
+def get_game_records_map(game_id: Optional[int] = None) -> dict[int, int]:
     """
     Returns a dict mapping game_id -> max_score (int) for games with point scoring
-    where max_score >= 2.
+    where max_score >= 2. If game_id is provided, only that game's record is returned.
     """
-    no_points_game_ids = set(
-        ResultConfig.objects.filter(has_points=False).values_list("game_id", flat=True)
-    )
+    no_points_games = ResultConfig.objects.filter(has_points=False)
+    results = Result.objects.filter(points__gte=2)
+    if game_id is not None:
+        no_points_games = no_points_games.filter(game_id=game_id)
+        results = results.filter(selected_game__game_id=game_id)
+
+    no_points_game_ids = set(no_points_games.values_list("game_id", flat=True))
     records = (
-        Result.objects.filter(points__gte=2)
-        .exclude(selected_game__game_id__in=no_points_game_ids)
+        results.exclude(selected_game__game_id__in=no_points_game_ids)
         .values("selected_game__game_id")
         .annotate(max_points=Max("points"))
     )

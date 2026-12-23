@@ -1,6 +1,8 @@
 from unittest.mock import patch
 
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from rest_framework.test import APIClient
 from user.models import User, PlayerProfile, Platform
 from season.models import Season, SeasonParticipant
@@ -123,7 +125,7 @@ class ResultAPITests(TestCase):
             )
 
         self.assertEqual(response.status_code, 201)
-        records_map.assert_called_once_with()
+        records_map.assert_called_once_with(self.game.id)
         self.assertEqual(
             {
                 result["player_profile"]: result["is_record"]
@@ -157,7 +159,7 @@ class ResultAPITests(TestCase):
             )
 
         self.assertEqual(response.status_code, 201)
-        records_map.assert_called_once_with()
+        records_map.assert_called_once_with(self.game.id)
         self.assertEqual(
             {
                 result["player_profile"]: result["is_record"]
@@ -165,6 +167,87 @@ class ResultAPITests(TestCase):
             },
             {self.profile.id: False, profile2.id: False},
         )
+
+    def test_submit_match_result_ignores_records_for_other_games(self):
+        profile2 = self._add_second_member()
+        other_game = Game.objects.create(
+            name="Other Game", min_players=1, max_players=4, platform=self.platform
+        )
+        ResultConfig.objects.create(game=other_game, has_points=True)
+        other_selected_game = SelectedGame.objects.create(
+            game=other_game, league=self.league, profile=self.profile
+        )
+        Result.objects.create(
+            player_profile=self.profile,
+            selected_game=other_selected_game,
+            league=self.league,
+            season=self.season,
+            points=100,
+            position=1,
+        )
+
+        with patch(
+            "result.queries.get_game_records_map", wraps=get_game_records_map
+        ) as records_map:
+            response = self.client.post(
+                "/api/result/match-results/",
+                self._match_result_payload(profile2),
+                format="json",
+            )
+
+        self.assertEqual(response.status_code, 201)
+        records_map.assert_called_once_with(self.game.id)
+        self.assertEqual(
+            {
+                result["player_profile"]: result["is_record"]
+                for result in response.data["results"]
+            },
+            {self.profile.id: True, profile2.id: False},
+        )
+
+    def test_scoped_game_records_filter_games_and_point_free_configs_in_queries(self):
+        other_game = Game.objects.create(
+            name="Other Game", min_players=1, max_players=4, platform=self.platform
+        )
+        ResultConfig.objects.create(game=other_game, has_points=True)
+        no_points_game = Game.objects.create(
+            name="No Points", min_players=1, max_players=4, platform=self.platform
+        )
+        ResultConfig.objects.create(game=no_points_game, has_points=False)
+        points_by_game = {
+            self.game.id: 10,
+            other_game.id: 100,
+            no_points_game.id: 500,
+        }
+        for game in (self.game, other_game, no_points_game):
+            selected_game = SelectedGame.objects.create(
+                game=game, league=self.league, profile=self.profile
+            )
+            Result.objects.create(
+                player_profile=self.profile,
+                selected_game=selected_game,
+                league=self.league,
+                season=self.season,
+                points=points_by_game[game.id],
+                position=1,
+            )
+
+        with CaptureQueriesContext(connection) as captured_queries:
+            records = get_game_records_map(self.game.id)
+
+        self.assertEqual(records, {self.game.id: 10})
+        self.assertEqual(len(captured_queries), 2)
+        for query in captured_queries:
+            self.assertIn("game_id", query["sql"])
+            self.assertIn(str(self.game.id), query["sql"])
+
+        with CaptureQueriesContext(connection) as captured_queries:
+            no_points_records = get_game_records_map(no_points_game.id)
+
+        self.assertEqual(no_points_records, {})
+        self.assertEqual(len(captured_queries), 2)
+        for query in captured_queries:
+            self.assertIn(str(no_points_game.id), query["sql"])
 
     def test_submit_match_result_skips_record_calculation_below_threshold(self):
         profile2 = self._add_second_member()

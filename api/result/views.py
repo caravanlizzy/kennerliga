@@ -165,7 +165,7 @@ class MatchResultViewSet(ViewSet):
         game_standings = get_game_standings_data(league, selected_game.id)
         game_records = {}
         if any(result.points is not None and result.points >= 2 for result in saved):
-            game_records = queries.get_game_records_map()
+            game_records = queries.get_game_records_map(selected_game.game_id)
 
         return Response(
             {
