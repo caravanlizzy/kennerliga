@@ -41,12 +41,13 @@
 
           <!-- Title and Button Row -->
           <div
-            class="row items-center justify-between no-wrap"
+            class="row items-center justify-between"
             :class="isMobile ? 'q-gutter-x-sm' : 'q-gutter-x-lg'"
           >
             <div
-              class="text-weight-bolder text-dark line-height-1 ellipsis"
+              class="text-weight-bolder text-dark line-height-1 ellipsis game-title"
               :class="isMobile ? 'text-subtitle1' : 'text-h6'"
+              :title="gameInformation.game.name"
             >
               {{ gameInformation.game.name }}
             </div>
@@ -314,6 +315,11 @@
 
 .line-height-1 {
   line-height: 1.1;
+}
+
+.game-title {
+  flex: 1 1 12rem;
+  min-width: 0;
 }
 
 .letter-spacing-1 {
