@@ -60,12 +60,12 @@
     <q-card-section
       v-else
       :class="[
-        isMobile ? 'q-pa-md' : 'q-pa-lg',
+        isMobile ? 'q-px-sm q-py-sm' : 'q-pa-md',
         'relative-position signup-content',
       ]"
     >
       <!-- Top Row: Icon + Title & Actions -->
-      <div class="row items-start no-wrap content-layer q-mb-md">
+      <div class="row items-start no-wrap content-layer q-mb-sm">
         <!-- Icon Circle -->
         <div
           class="icon-wrapper flex flex-center q-mr-md"
@@ -73,21 +73,24 @@
         >
           <q-icon
             name="campaign"
-            :size="isMobile ? '22px' : '26px'"
+            :size="isMobile ? '18px' : '22px'"
             class="announcement-icon-color"
           />
         </div>
 
         <!-- Title and Subtitle / Content -->
         <div class="col min-width-0 q-mr-sm">
-          <div class="row items-center q-mb-xs">
+          <div v-if="!isMobile" class="row items-center q-mb-xs">
             <span class="announcement-pill">
               <q-icon name="campaign" size="12px" class="q-mr-xs" />
               ANNOUNCEMENT
             </span>
           </div>
           <div
-            class="text-h6 text-weight-bolder lh-tight announcement-title q-mb-xs"
+            :class="[
+              isMobile ? 'text-subtitle1' : 'text-h6',
+              'text-weight-bolder lh-tight announcement-title q-mb-xs',
+            ]"
           >
             {{ announcement.title }}
           </div>
@@ -141,8 +144,8 @@
       </div>
 
       <!-- Integrated Participants & Provisional Leagues List -->
-      <div class="content-layer q-mt-md">
-        <div class="row items-center q-gutter-x-sm q-mb-sm">
+      <div class="content-layer q-mt-sm">
+        <div class="row items-center q-gutter-x-xs q-mb-xs">
           <div
             class="text-caption text-weight-bolder uppercase tracking-widest section-title"
           >
@@ -154,6 +157,15 @@
             rounded
             class="text-weight-bold count-badge"
           />
+          <div
+            v-if="projectedLeagueGroups.length"
+            class="provisional-leagues-label row items-center q-gutter-x-xs"
+          >
+            <q-icon name="auto_awesome" size="13px" />
+            <span class="text-caption text-weight-bold uppercase tracking-wider">
+              Provisional Leagues Preview
+            </span>
+          </div>
         </div>
 
         <div v-if="participantsLoading" class="row q-gutter-xs">
@@ -169,66 +181,47 @@
 
         <template v-else-if="participantsLoaded">
           <div v-if="activeParticipants.length">
-            <!-- Preliminary leagues notice -->
-            <div
-              v-if="projectedLeagueGroups.length"
-              class="provisional-leagues-label row items-center q-gutter-x-xs q-mb-xs"
-            >
-              <q-icon name="auto_awesome" size="13px" />
-              <span class="text-caption text-weight-bold uppercase tracking-wider">
-                Provisional Leagues Preview
-              </span>
-            </div>
-
             <!-- Grouped by projected league -->
             <div
               class="league-grid"
               :class="{ 'league-grid--mobile': isMobile }"
             >
-              <div
+              <fieldset
                 v-for="group in projectedLeagueGroups"
                 :key="`L-${group.level}`"
                 class="league-box"
+                :style="leagueBoxStyle(group.level)"
               >
-                <div
-                  class="league-box__header row items-center justify-between q-mb-xs"
-                >
-                  <LeagueLevel
-                    badge
-                    :level="group.level"
-                    :style="
-                      isMobile ? 'font-size: 0.6rem' : 'font-size: 0.65rem'
-                    "
-                  />
-                  <span
-                    class="text-caption text-grey-6 text-weight-medium league-box__count"
-                  >
+                <legend class="league-box__legend">
+                  <span class="league-box__level">L{{ group.level }}</span>
+                  <span class="league-box__count">
                     {{ group.members.length }}/{{ group.size }}
                   </span>
-                </div>
-                <div class="row q-gutter-xs">
+                </legend>
+                <div class="league-box__members">
                   <div
                     v-for="(p, index) in group.members"
                     :key="p.profile || index"
-                    class="col-auto"
+                    class="league-member"
                   >
-                    <div
-                      class="participant-chip"
-                      :class="{ 'participant-chip--mobile': isMobile }"
+                    <span class="league-member__dot" aria-hidden="true"></span>
+                    <span
+                      class="league-member__name"
+                      :title="p.profile_name || 'Anonymous'"
                     >
                       {{ p.profile_name || 'Anonymous' }}
-                    </div>
+                    </span>
                   </div>
                 </div>
-              </div>
+              </fieldset>
             </div>
 
             <!-- Newcomers -->
             <div
               v-if="newcomers.length"
-              :class="isMobile ? 'q-mt-sm' : 'q-mt-md'"
+              class="participant-list-row q-mt-sm"
             >
-              <div class="row items-center q-gutter-x-xs q-mb-xs">
+              <div class="participant-list-label">
                 <div
                   class="text-caption text-weight-bolder uppercase tracking-widest section-title"
                 >
@@ -242,40 +235,35 @@
                 />
                 <q-icon name="person_add" size="13px" class="text-amber-8" />
               </div>
-              <div class="row q-gutter-xs">
-                <div
-                  v-for="(p, index) in newcomers"
-                  :key="p.profile || index"
-                  class="col-auto"
-                >
-                  <div
-                    class="participant-chip participant-chip--newcomer"
-                    :class="{ 'participant-chip--mobile': isMobile }"
-                  >
-                    {{ p.profile_name || 'Anonymous' }}
-                  </div>
-                </div>
+              <div
+                v-for="(p, index) in newcomers"
+                :key="p.profile || index"
+                class="participant-chip participant-chip--newcomer"
+                :class="{ 'participant-chip--mobile': isMobile }"
+              >
+                {{ p.profile_name || 'Anonymous' }}
               </div>
             </div>
 
             <!-- Fallback: signed-up users not yet in projection -->
             <div
               v-if="unprojectedParticipants.length"
-              :class="isMobile ? 'q-mt-sm' : 'q-mt-md'"
+              class="participant-list-row q-mt-sm"
             >
-              <div class="row q-gutter-xs">
+              <div class="participant-list-label">
                 <div
-                  v-for="(p, index) in unprojectedParticipants"
-                  :key="p.id || index"
-                  class="col-auto"
+                  class="text-caption text-weight-bolder uppercase tracking-widest section-title"
                 >
-                  <div
-                    class="participant-chip"
-                    :class="{ 'participant-chip--mobile': isMobile }"
-                  >
-                    {{ p.profile_name || 'Anonymous' }}
-                  </div>
+                  Awaiting placement
                 </div>
+              </div>
+              <div
+                v-for="(p, index) in unprojectedParticipants"
+                :key="p.id || index"
+                class="participant-chip"
+                :class="{ 'participant-chip--mobile': isMobile }"
+              >
+                {{ p.profile_name || 'Anonymous' }}
               </div>
             </div>
           </div>
@@ -291,9 +279,9 @@
           <!-- Missing Participants from previous season -->
           <div
             v-if="missingParticipants.length"
-            :class="isMobile ? 'q-mt-md' : 'q-mt-lg'"
+            class="participant-list-row q-mt-sm"
           >
-            <div class="row items-center q-gutter-x-xs q-mb-xs">
+            <div class="participant-list-label">
               <div
                 class="text-caption text-weight-bolder uppercase tracking-widest section-title"
               >
@@ -306,24 +294,18 @@
                 class="text-weight-bold count-badge"
               />
             </div>
-            <div class="row q-gutter-xs">
-              <div
-                v-for="(p, index) in missingParticipants"
-                :key="p.id || index"
-                class="col-auto"
-              >
-                <div
-                  class="participant-chip participant-chip--missing"
-                  :class="{ 'participant-chip--mobile': isMobile }"
-                >
-                  <q-icon
-                    name="history"
-                    size="12px"
-                    class="q-mr-xs text-grey-5 flex-shrink-0"
-                  />
-                  <span>{{ p.profile_name || 'Anonymous' }}</span>
-                </div>
-              </div>
+            <div
+              v-for="(p, index) in missingParticipants"
+              :key="p.id || index"
+              class="participant-chip participant-chip--missing"
+              :class="{ 'participant-chip--mobile': isMobile }"
+            >
+              <q-icon
+                name="history"
+                size="12px"
+                class="q-mr-xs text-grey-5 flex-shrink-0"
+              />
+              <span>{{ p.profile_name || 'Anonymous' }}</span>
             </div>
           </div>
         </template>
@@ -337,9 +319,9 @@ import { storeToRefs } from 'pinia';
 import { ref, onMounted, computed } from 'vue';
 import { useUserStore } from 'stores/userStore';
 import { useResponsive } from 'src/composables/responsive';
+import { leagueColors } from 'src/composables/leagueColors';
 import KennerButton from 'components/base/KennerButton.vue';
 import KennerTooltip from 'components/base/KennerTooltip.vue';
-import LeagueLevel from 'components/season/LeagueLevel.vue';
 import { useQuasar } from 'quasar';
 import {
   fetchRegistrationStatus,
@@ -360,6 +342,7 @@ const { announcement } = props;
 
 const $q = useQuasar();
 const { isMobile } = useResponsive();
+const { getHexLeagueColor, getLeagueTheme } = leagueColors();
 
 const shouldRemoveBorders = computed(() => $q.screen.lt.sm);
 
@@ -404,6 +387,15 @@ const projectedLeagueGroups = computed<TProjectedLeague[]>(() => {
     (g) => g.members && g.members.length > 0
   );
 });
+
+function leagueBoxStyle(level: number) {
+  const theme = getLeagueTheme(level);
+  return {
+    '--league-accent': getHexLeagueColor(level),
+    '--league-tint': theme.bg,
+    '--league-text': theme.text,
+  };
+}
 
 async function loadParticipants() {
   if (participantsLoading.value) return;
@@ -522,10 +514,10 @@ onMounted(async () => {
 }
 
 .icon-wrapper--mobile {
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
-  margin-right: 10px !important;
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  margin-right: 8px !important;
 }
 
 .minimized-icon-badge {
@@ -556,10 +548,13 @@ onMounted(async () => {
 .participant-chip {
   display: inline-flex;
   align-items: center;
+  min-width: 0;
+  max-width: 100%;
   font-size: 12px;
   line-height: 1.3;
+  overflow-wrap: anywhere;
   background: var(--kenner-card-bg);
-  padding: 4px 10px;
+  padding: 2px 7px;
   border-radius: 6px;
   color: var(--kenner-text-color);
   font-weight: 600;
@@ -600,8 +595,22 @@ onMounted(async () => {
 
 .participant-chip--mobile {
   font-size: 11px;
-  padding: 2px 7px;
+  padding: 1px 6px;
   border-radius: 5px;
+}
+
+.participant-list-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.participant-list-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
 }
 
 .tracking-widest {
@@ -626,36 +635,102 @@ onMounted(async () => {
 
 .league-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin-top: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+  margin-top: 6px;
 }
 
 .league-grid--mobile {
   grid-template-columns: 1fr;
-  gap: 10px;
+  gap: 8px;
 }
 
 .league-box {
-  position: relative;
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(4px);
-  border: 1px solid rgba(94, 53, 177, 0.16);
-  border-radius: 8px;
-  padding: 14px 10px 10px 10px;
-  min-width: 0;
-  box-shadow: 0 1px 4px rgba(94, 53, 177, 0.03);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0 10px 8px;
+  border: 1px solid color-mix(in srgb, var(--league-accent) 32%, var(--kenner-border-color));
+  border-radius: 10px;
+  background: var(--kenner-surface-overlay, var(--kenner-card-bg));
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
-.league-box__label {
-  position: absolute;
-  top: -9px;
-  left: 10px;
-  background: var(--kenner-card-bg);
-  border: 1px solid rgba(94, 53, 177, 0.15);
-  border-radius: 4px;
-  padding: 0 4px;
-  line-height: 1;
+.league-box__legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  margin-left: 4px;
+  padding: 0 5px;
+  color: var(--kenner-text-secondary, #475569);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.league-box__level {
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--league-tint);
+  color: var(--league-text);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+}
+
+.league-box__count {
+  flex-shrink: 0;
+  color: var(--kenner-text-muted, #64748b);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.league-box__members {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 8px;
+  min-width: 0;
+  padding-top: 4px;
+}
+
+.league-member {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 3px 2px;
+  color: var(--kenner-text-color);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.league-member__dot {
+  width: 5px;
+  height: 5px;
+  flex: 0 0 5px;
+  border-radius: 50%;
+  background: var(--league-accent);
+  opacity: 0.8;
+}
+
+.league-member__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 599px) {
+  .league-box__members {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 130px), 1fr));
+    gap: 2px 6px;
+  }
+
+  .league-member {
+    font-size: 11px;
+  }
 }
 
 .min-width-0 {
@@ -747,10 +822,6 @@ onMounted(async () => {
 
 .body--dark .league-box {
   background: var(--kenner-surface-overlay);
-  border-color: rgba(149, 117, 205, 0.25);
 }
 
-.body--dark .league-box__label {
-  border-color: rgba(149, 117, 205, 0.25);
-}
 </style>
