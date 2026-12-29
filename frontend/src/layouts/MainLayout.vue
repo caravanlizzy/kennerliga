@@ -1,5 +1,5 @@
 <template>
-  <q-layout view="hHh LpR fFf">
+  <q-layout view="hHh LpR fFf" class="main-layout">
     <q-header class="no-shadow bg-transparent">
       <NavBar :onToggle="toggleDrawer" />
       <BreadcrumbBar />
