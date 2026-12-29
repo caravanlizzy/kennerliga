@@ -417,7 +417,7 @@
                 >
                   <KennerTooltip
                     >All-time record score:
-                    {{ props.value.points }} VP</KennerTooltip
+                    {{ formatNumber(props.value.points) }} VP</KennerTooltip
                   >
                 </q-icon>
               </div>

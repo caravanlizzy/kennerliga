@@ -104,7 +104,7 @@ def build_full_standings_payload(
     members: Iterable,
     tie_resolutions: Iterable,
     is_season_completed: Optional[bool] = None,
-    game_records: Optional[Dict[int, int]] = None,
+    game_records: Optional[Dict[int, Decimal]] = None,
 ) -> Dict:
     """Build the full-standings payload for one league from pre-loaded data.
 
@@ -143,7 +143,7 @@ def build_full_standings_payload(
         is_rec = False
         if has_pts and gs.points is not None and g_id in game_records:
             try:
-                is_rec = int(gs.points) >= 2 and int(gs.points) == game_records[g_id]
+                is_rec = gs.points >= 2 and gs.points == game_records[g_id]
             except (ValueError, TypeError):
                 is_rec = False
         game_data_by_player.setdefault(gs.player_profile_id, {})[

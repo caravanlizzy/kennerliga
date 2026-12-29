@@ -181,6 +181,16 @@ class LeagueServiceTests(TestCase):
             rank=1,
             league_points=Decimal("25"),
         )
+        from result.models import Result
+
+        Result.objects.create(
+            season=self.season,
+            league=self.league,
+            selected_game=sg1,
+            player_profile=self.profiles[0],
+            points=Decimal("52.5"),
+            position=1,
+        )
 
         response = client.get(
             f"/api/league/leagues/{self.league.id}/full-standings/"
@@ -198,11 +208,60 @@ class LeagueServiceTests(TestCase):
         self.assertEqual(p0_row["games"][str(sg1.id)]["display_value"], "52.5")
         self.assertEqual(p0_row["games"][str(sg1.id)]["display_rank"], "1st")
         self.assertEqual(p0_row["games"][str(sg1.id)]["rank"], 1)
+        self.assertTrue(p0_row["games"][str(sg1.id)]["is_record"])
 
         # sg2 has_points=False -> display_value should be "1st", display_rank="1st"
         self.assertEqual(p0_row["games"][str(sg2.id)]["display_value"], "1st")
         self.assertEqual(p0_row["games"][str(sg2.id)]["display_rank"], "1st")
         self.assertEqual(p0_row["games"][str(sg2.id)]["rank"], 1)
+
+    def test_full_standings_record_ignores_unranked_higher_score(self):
+        from result.models import Result
+
+        client = APIClient()
+        admin_user = User.objects.create_superuser(
+            username="admin_record", password="pw"
+        )
+        client.force_authenticate(user=admin_user)
+        ResultConfig.objects.create(game=self.games[0], has_points=True)
+        selected_game = SelectedGame.objects.create(
+            league=self.league, profile=self.profiles[0], game=self.games[0]
+        )
+        GameStanding.objects.create(
+            league=self.league,
+            selected_game=selected_game,
+            player_profile=self.profiles[0],
+            points=Decimal("116"),
+            rank=1,
+            league_points=Decimal("25"),
+        )
+        Result.objects.create(
+            season=self.season,
+            league=self.league,
+            selected_game=selected_game,
+            player_profile=self.profiles[0],
+            points=Decimal("116"),
+            position=1,
+        )
+        Result.objects.create(
+            season=self.season,
+            league=self.league,
+            selected_game=selected_game,
+            player_profile=self.profiles[1],
+            points=Decimal("117"),
+            position=None,
+        )
+
+        response = client.get(
+            f"/api/league/leagues/{self.league.id}/full-standings/"
+        )
+        self.assertEqual(response.status_code, 200)
+        p0_row = next(
+            row
+            for row in response.data["standings"]
+            if row["player_profile_id"] == self.profiles[0].id
+        )
+        self.assertTrue(p0_row["games"][str(selected_game.id)]["is_record"])
 
     def test_cannot_delete_league_with_results(self):
         client = APIClient()

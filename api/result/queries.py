@@ -1,3 +1,4 @@
+from decimal import Decimal
 from typing import Optional
 from django.db.models import QuerySet, Max
 from result.models import Result
@@ -6,13 +7,14 @@ from season.models import Season
 from game.models import ResultConfig
 
 
-def get_game_records_map(game_id: Optional[int] = None) -> dict[int, int]:
+def get_game_records_map(game_id: Optional[int] = None) -> dict[int, Decimal]:
     """
-    Returns a dict mapping game_id -> max_score (int) for games with point scoring
-    where max_score >= 2. If game_id is provided, only that game's record is returned.
+    Returns a dict mapping game_id -> max_score (Decimal) for ranked results in
+    games with point scoring where max_score >= 2. If game_id is provided, only
+    that game's record is returned.
     """
     no_points_games = ResultConfig.objects.filter(has_points=False)
-    results = Result.objects.filter(points__gte=2)
+    results = Result.objects.filter(points__gte=2, position__isnull=False)
     if game_id is not None:
         no_points_games = no_points_games.filter(game_id=game_id)
         results = results.filter(selected_game__game_id=game_id)
