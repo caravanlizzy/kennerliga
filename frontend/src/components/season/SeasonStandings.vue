@@ -49,16 +49,29 @@
         :class="isMobile ? 'q-px-sm q-py-xs q-gutter-y-sm' : ''"
       >
         <div
-          v-for="(league, index) in leagues"
+          v-for="league in leagues"
           :key="league.id"
-          class="league-standings-matrix-item"
-          :class="isMobile ? 'league-standings-card' : ''"
+          class="league-standings-card"
         >
-          <q-separator v-if="!isMobile && index > 0" class="q-my-lg" />
+          <div class="league-standings-card__header row items-center">
+            <LeagueLevel :level="league.level" />
+            <div class="column q-ml-sm">
+              <span class="text-subtitle2 text-weight-bold">{{
+                leagueName(league)
+              }}</span>
+              <span class="text-caption text-grey-6">
+                {{ allStandingsData[league.id]?.standings.length ?? 0 }}
+                {{
+                  allStandingsData[league.id]?.standings.length === 1
+                    ? 'player'
+                    : 'players'
+                }}
+              </span>
+            </div>
+          </div>
           <LeagueStandingsMatrix
             :leagueId="league.id"
             :prefetchedData="allStandingsData[league.id]"
-            :level="league.level"
           />
         </div>
       </div>
@@ -319,9 +332,20 @@ void resetLeagues;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
 }
 
+.league-standings-card__header {
+  min-height: 52px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--kenner-border-subtle);
+  background: color-mix(in srgb, var(--kenner-border-subtle) 18%, transparent);
+}
+
 .body--dark .league-standings-card {
   background: var(--kenner-surface-card, #1e293b);
   border-color: var(--kenner-border-subtle);
+}
+
+.body--dark .league-standings-card__header {
+  background: color-mix(in srgb, #ffffff 4%, transparent);
 }
 
 .league-card {

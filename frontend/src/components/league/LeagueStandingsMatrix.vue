@@ -15,7 +15,6 @@
         dense
         hide-pagination
         :pagination="{ rowsPerPage: 0 }"
-        :row-class="rowClass"
         class="text-caption"
       >
         <template #no-data>
@@ -31,6 +30,7 @@
               :class="[
                 'text-uppercase text-weight-bold text-grey-8',
                 col.name === 'profile_name' ? 'text-left' : 'text-center',
+                col.name.startsWith('game_') ? 'game-column-heading' : '',
               ]"
               :style="
                 col.name.startsWith('game_')
@@ -356,7 +356,15 @@
         <!-- Total column -->
         <template #body-cell-total="props">
           <q-td :props="props" class="text-right" style="padding: 4px 8px">
-            <div class="text-weight-bold text-caption">
+            <div
+              class="total-lp-pill"
+              :class="{
+                'total-lp-pill--leader':
+                  props.rowIndex === 0 &&
+                  standings?.selected_games &&
+                  standings.selected_games.length > 0,
+              }"
+            >
               {{ formatNumber(props.value) }}
             </div>
           </q-td>
@@ -422,15 +430,10 @@
                 </q-icon>
               </div>
               <div
-                v-if="props.value.league_points"
-                class="text-grey-6 text-weight-medium"
-                style="font-size: 0.65rem"
+                v-if="Number(props.value.league_points) > 0"
+                class="score-league-points"
               >
-                {{ formatNumber(props.value.league_points)
-                }}<span
-                  style="font-size: 0.55rem; margin-left: 1px; opacity: 0.8"
-                  >LP</span
-                >
+                +{{ formatNumber(props.value.league_points) }} LP
               </div>
             </div>
             <div v-else class="flex flex-center">
@@ -747,16 +750,6 @@ const tableRows = computed(() => {
   });
 });
 
-const rowClass = (_row: unknown, index: number) => {
-  // Only highlight if there are actually points (total > 0) or if games have been played
-  // On mobile we omit full-row tint to keep rank colors distinct and clean
-  const hasGames =
-    standings.value?.selected_games &&
-    standings.value.selected_games.length > 0;
-  if (!hasGames) return '';
-  return !isMobile.value && index === 0 ? 'bg-orange-1' : '';
-};
-
 const formatNumber = (value: string | number): string => {
   const num = typeof value === 'string' ? parseFloat(value) : value;
   if ((num as number) === 0) return '0';
@@ -779,11 +772,11 @@ function getRankBgClass(rank: number | undefined) {
   if (!rank) return '';
   switch (rank) {
     case 1:
-      return 'bg-amber-1';
+      return 'rank-1';
     case 2:
-      return 'bg-blue-grey-1';
+      return 'rank-2';
     case 3:
-      return 'bg-brown-1';
+      return 'rank-3';
     default:
       return '';
   }
@@ -793,6 +786,42 @@ function getRankBgClass(rank: number | undefined) {
 <style scoped lang="scss">
 .standings-matrix-wrapper {
   width: 100%;
+}
+
+.rank-1 {
+  background-color: color-mix(in srgb, #f59e0b 13%, transparent);
+}
+
+.rank-2 {
+  background-color: color-mix(in srgb, #94a3b8 13%, transparent);
+}
+
+.rank-3 {
+  background-color: color-mix(in srgb, #b7794b 13%, transparent);
+}
+
+.score-league-points {
+  margin-top: 2px;
+  color: var(--q-grey-7);
+  font-size: 0.62rem;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.total-lp-pill {
+  display: inline-flex;
+  min-width: 28px;
+  justify-content: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, #64748b 10%, transparent);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.total-lp-pill--leader {
+  background: color-mix(in srgb, var(--q-primary) 16%, transparent);
+  color: var(--q-primary);
 }
 
 :deep(.q-table__container),
@@ -819,6 +848,20 @@ function getRankBgClass(rank: number | undefined) {
   border-bottom: 1px solid var(--kenner-border-subtle);
 }
 
+:deep(thead th) {
+  background-color: color-mix(
+    in srgb,
+    #64748b 7%,
+    var(--kenner-card-bg, #ffffff)
+  );
+}
+
+:deep(.game-column-heading) {
+  color: #64748b;
+  font-size: 0.68rem;
+  letter-spacing: 0.035em;
+}
+
 :deep(tbody tr:last-child td) {
   border-bottom: none;
 }
@@ -828,16 +871,12 @@ function getRankBgClass(rank: number | undefined) {
   position: sticky;
   left: 0;
   z-index: 2;
-  background: var(--kenner-bg-glass-card, #ffffff);
+  background: var(--kenner-card-bg, #ffffff);
   border-right: 1px solid var(--kenner-border-subtle);
 }
 
 :deep(th:first-child) {
   z-index: 3;
-}
-
-:deep(tr.bg-orange-1 td:first-child) {
-  background: #fff3e0 !important;
 }
 
 .body--dark {
@@ -846,8 +885,40 @@ function getRankBgClass(rank: number | undefined) {
     background: var(--kenner-surface-card, #1e293b);
   }
 
-  :deep(tr.bg-orange-1 td:first-child) {
-    background: rgba(245, 158, 11, 0.15) !important;
+  :deep(thead th) {
+    background-color: color-mix(
+      in srgb,
+      #ffffff 5%,
+      var(--kenner-surface-card, #1e293b)
+    );
+  }
+
+  :deep(.game-column-heading) {
+    color: #94a3b8;
+  }
+
+  .rank-1 {
+    background-color: color-mix(in srgb, #f59e0b 21%, transparent);
+  }
+
+  .rank-2 {
+    background-color: color-mix(in srgb, #94a3b8 19%, transparent);
+  }
+
+  .rank-3 {
+    background-color: color-mix(in srgb, #b7794b 20%, transparent);
+  }
+
+  .total-lp-pill {
+    background: color-mix(in srgb, #94a3b8 17%, transparent);
+  }
+
+  .total-lp-pill--leader {
+    background: color-mix(in srgb, var(--q-primary) 24%, transparent);
+  }
+
+  .score-league-points {
+    color: #94a3b8;
   }
 }
 

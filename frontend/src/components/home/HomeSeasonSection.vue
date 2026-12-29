@@ -75,17 +75,20 @@
       </div>
     </template>
 
-    <!-- Season Progress Bar (Current Season only) -->
+    <!-- Selected season context and progress -->
     <div
-      v-if="
-        (isLiveSeason || isRunningSeason) &&
-        selectedSeasonProgress &&
-        selectedSeasonId &&
-        !loading
-      "
-      class="col-12 q-mb-sm"
+      v-if="selectedSeasonId && selectedSeasonLabel"
+      class="season-header q-mb-md"
     >
+      <div class="row items-center no-wrap q-gutter-x-sm">
+        <q-icon name="calendar_month" color="primary" size="20px" />
+        <span class="text-subtitle1 text-weight-bold">{{
+          selectedSeasonLabel
+        }}</span>
+      </div>
       <SeasonProgressBar
+        v-if="isRunningSeason && selectedSeasonProgress"
+        class="season-header__progress"
         :progress="selectedSeasonProgress"
         :status="selectedSeason?.status"
       />
@@ -149,6 +152,17 @@ const { isMobile } = useResponsive();
 const homeSeasonStore = useHomeSeasonStore();
 const { selectedSeason, selectedSeasonProgress } = storeToRefs(homeSeasonStore);
 
+const selectedSeasonLabel = computed(() => {
+  if (props.selectedSeasonYear == null || props.selectedSeasonMonth == null) {
+    return '';
+  }
+
+  return new Intl.DateTimeFormat(undefined, {
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date(props.selectedSeasonYear, props.selectedSeasonMonth - 1, 1));
+});
+
 const isRunningSeason = computed(
   () => selectedSeason.value?.status === 'RUNNING'
 );
@@ -162,6 +176,17 @@ const isLiveSeason = computed(
 </script>
 
 <style scoped>
+.season-header {
+  padding: 12px 14px;
+  border: 1px solid var(--kenner-border-subtle);
+  border-radius: 12px;
+  background: var(--kenner-surface-subtle, rgba(0, 0, 0, 0.025));
+}
+
+.season-header__progress {
+  margin-top: 10px;
+}
+
 .season-live-badge {
   background: color-mix(in srgb, #15803d 14%, transparent);
   color: #15803d;
