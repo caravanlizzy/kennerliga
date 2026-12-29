@@ -3,19 +3,11 @@
     class="filter-toolbar row items-center justify-end"
     :class="isMobile ? 'q-mb-xs filter-toolbar--mobile' : 'q-mb-md'"
   >
-    <!-- Toggle Highlights Button -->
-    <KennerButton
-      flat
-      dense
-      size="sm"
-      color="primary"
-      :icon="showHighlights ? 'expand_less' : 'military_tech'"
-      :label="
-        showHighlights
-          ? 'Hide Player Leaderboards'
-          : 'Show Player Leaderboards'
-      "
-      @click="showHighlights = !showHighlights"
+    <StatsToggleBanner
+      title="Player Leaderboards"
+      icon="military_tech"
+      :expanded="showHighlights"
+      @toggle="showHighlights = !showHighlights"
     />
   </div>
 
@@ -304,6 +296,7 @@
 <script setup lang="ts">
 import KennerTable from 'components/tables/KennerTable.vue';
 import KennerButton from 'components/base/KennerButton.vue';
+import StatsToggleBanner from 'components/base/StatsToggleBanner.vue';
 import KennerInput from 'components/base/KennerInput.vue';
 import KennerPlayerCountFilter from 'components/base/KennerPlayerCountFilter.vue';
 import LeagueLevel from 'components/season/LeagueLevel.vue';

@@ -1,13 +1,10 @@
 <template>
   <div class="q-mb-md">
-    <q-btn
-      flat
-      dense
-      color="primary"
-      :icon="showPopularGames ? 'expand_less' : 'leaderboard'"
-      label="Picks & Bans"
-      :aria-expanded="showPopularGames"
-      @click="togglePopularGames"
+    <StatsToggleBanner
+      title="Picks & Bans"
+      icon="leaderboard"
+      :expanded="showPopularGames"
+      @toggle="togglePopularGames"
     />
 
     <q-slide-transition>
@@ -148,6 +145,7 @@
 <script setup lang="ts">
 import KennerTable from 'components/tables/KennerTable.vue';
 import KennerPlayerCountFilter from 'components/base/KennerPlayerCountFilter.vue';
+import StatsToggleBanner from 'components/base/StatsToggleBanner.vue';
 import PopularGamesCard from 'components/statistics/PopularGamesCard.vue';
 import { useAsyncData } from 'src/composables/asyncData';
 import { useResponsive } from 'src/composables/responsive';
