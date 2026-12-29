@@ -914,7 +914,9 @@ function getRankBgClass(rank: number | undefined) {
   }
 
   .total-lp-pill--leader {
-    background: color-mix(in srgb, var(--q-primary) 24%, transparent);
+    background: color-mix(in srgb, #f59e0b 28%, transparent);
+    color: #fde68a;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, #f59e0b 45%, transparent);
   }
 
   .score-league-points {

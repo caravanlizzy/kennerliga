@@ -45,8 +45,8 @@
       <!-- Standings mode (matrix) -->
       <div
         v-if="!mode || mode === 'standings'"
-        class="column"
-        :class="isMobile ? 'q-px-sm q-py-xs q-gutter-y-sm' : ''"
+        class="column league-standings-list"
+        :class="isMobile ? 'q-px-sm q-py-xs' : ''"
       >
         <div
           v-for="league in leagues"
@@ -324,27 +324,40 @@ void resetLeagues;
 </script>
 
 <style scoped lang="scss">
+.league-standings-list {
+  gap: 20px;
+}
+
+@media (max-width: 599px) {
+  .league-standings-list {
+    gap: 12px;
+  }
+}
+
 .league-standings-card {
   background: var(--kenner-card-bg, #ffffff);
-  border: 1px solid var(--kenner-border-subtle);
+  border: 1px solid color-mix(in srgb, #64748b 26%, transparent);
   border-radius: 12px;
   overflow: hidden;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.06),
+    0 4px 12px rgba(15, 23, 42, 0.05);
 }
 
 .league-standings-card__header {
   min-height: 52px;
   padding: 8px 14px;
-  border-bottom: 1px solid var(--kenner-border-subtle);
-  background: color-mix(in srgb, var(--kenner-border-subtle) 18%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, #64748b 18%, transparent);
 }
 
 .body--dark .league-standings-card {
   background: var(--kenner-surface-card, #1e293b);
   border-color: var(--kenner-border-subtle);
+  box-shadow: none;
 }
 
 .body--dark .league-standings-card__header {
+  border-bottom-color: var(--kenner-border-subtle);
   background: color-mix(in srgb, #ffffff 4%, transparent);
 }
 
