@@ -11,12 +11,12 @@
       <div
         class="row items-center justify-end no-wrap q-gutter-x-sm q-ml-md col"
       >
-        <SmoothSwitch
+        <q-toggle
           v-model="showAllLeagues"
-          :options="[
-            { label: 'Highest', value: false },
-            { label: 'All', value: true },
-          ]"
+          label="Detailed"
+          color="primary"
+          dense
+          class="text-caption text-weight-medium text-grey-8"
         />
         <div style="min-width: 120px">
           <KennerSelect
@@ -38,7 +38,6 @@ defineOptions({ name: 'HomeLeaderboardSection' });
 import { computed, ref } from 'vue';
 import ContentSection from 'components/base/ContentSection.vue';
 import KennerSelect from 'components/base/KennerSelect.vue';
-import SmoothSwitch from 'components/base/SmoothSwitch.vue';
 import LeaderBoard from 'components/season/LeaderBoard.vue';
 
 const props = defineProps<{

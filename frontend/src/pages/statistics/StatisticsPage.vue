@@ -66,12 +66,12 @@
           :class="isMobile ? 'q-mb-sm' : 'q-mb-md'"
         >
           <div class="row items-center no-wrap q-gutter-x-sm">
-            <SmoothSwitch
+            <q-toggle
               v-model="showAllLeagues"
-              :options="[
-                { label: 'Highest', value: false },
-                { label: 'All', value: true },
-              ]"
+              label="Detailed"
+              color="primary"
+              dense
+              class="text-caption text-weight-medium text-grey-8"
             />
           </div>
           <div class="row items-center no-wrap q-gutter-x-sm">
@@ -171,7 +171,6 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import KennerSelect from 'components/base/KennerSelect.vue';
 import KennerPlayerCountFilter from 'components/base/KennerPlayerCountFilter.vue';
-import SmoothSwitch from 'components/base/SmoothSwitch.vue';
 import LeaderBoard from 'components/season/LeaderBoard.vue';
 import PlayerStatistics from 'components/statistics/PlayerStatistics.vue';
 import { useUserStore } from 'stores/userStore';
