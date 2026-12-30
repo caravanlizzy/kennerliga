@@ -1,5 +1,8 @@
 <template>
-  <q-page class="column no-wrap col q-pa-none">
+  <q-page
+    class="column no-wrap col q-px-none q-pb-none"
+    :class="{ 'q-pt-md': !isMobile }"
+  >
     <HomeAnnouncements v-if="!isMobile" :is-mobile="isMobile" />
 
     <div
