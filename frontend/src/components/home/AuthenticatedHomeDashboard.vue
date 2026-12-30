@@ -5,7 +5,7 @@
 
     <div class="row q-col-gutter-md items-stretch">
       <!-- Left Column: Primary Info -->
-      <div class="col-12 col-md-8 column">
+      <div class="col-12 col-lg-8 column">
         <HomeSeasonSection
           v-model:selectedSeasonYear="selectedSeasonYear"
           v-model:selectedSeasonMonth="selectedSeasonMonth"
@@ -21,7 +21,7 @@
       </div>
 
       <!-- Right Column: Secondary Info -->
-      <div class="col-12 col-md-4 column">
+      <div class="col-12 col-lg-4 column">
         <HomeLiveActionSection class="col full-height" />
       </div>
     </div>
