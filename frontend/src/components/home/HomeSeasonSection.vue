@@ -80,11 +80,41 @@
       v-if="selectedSeasonId && selectedSeasonLabel"
       class="season-header q-mb-md"
     >
-      <div class="row items-center no-wrap q-gutter-x-sm">
-        <q-icon name="calendar_month" color="primary" size="20px" />
-        <span class="text-subtitle1 text-weight-bold">{{
-          selectedSeasonLabel
-        }}</span>
+      <div class="row items-center justify-between no-wrap q-gutter-x-sm">
+        <div class="row items-center no-wrap q-gutter-x-sm">
+          <q-icon name="calendar_month" color="primary" size="20px" />
+          <span class="text-subtitle1 text-weight-bold">{{
+            selectedSeasonLabel
+          }}</span>
+        </div>
+        <div class="row items-center no-wrap">
+          <KennerButton
+            v-if="hasPreviousSeason"
+            flat
+            dense
+            round
+            size="sm"
+            color="primary"
+            icon="chevron_left"
+            aria-label="Previous season"
+            @click="homeSeasonStore.selectAdjacentSeason(-1)"
+          >
+            <KennerTooltip>Previous season</KennerTooltip>
+          </KennerButton>
+          <KennerButton
+            v-if="hasNextSeason"
+            flat
+            dense
+            round
+            size="sm"
+            color="primary"
+            icon="chevron_right"
+            aria-label="Next season"
+            @click="homeSeasonStore.selectAdjacentSeason(1)"
+          >
+            <KennerTooltip>Next season</KennerTooltip>
+          </KennerButton>
+        </div>
       </div>
       <SeasonProgressBar
         v-if="isRunningSeason && selectedSeasonProgress"
@@ -150,7 +180,12 @@ defineEmits<{
 
 const { isMobile } = useResponsive();
 const homeSeasonStore = useHomeSeasonStore();
-const { selectedSeason, selectedSeasonProgress } = storeToRefs(homeSeasonStore);
+const {
+  selectedSeason,
+  selectedSeasonProgress,
+  hasPreviousSeason,
+  hasNextSeason,
+} = storeToRefs(homeSeasonStore);
 
 const selectedSeasonLabel = computed(() => {
   if (props.selectedSeasonYear == null || props.selectedSeasonMonth == null) {
@@ -160,7 +195,9 @@ const selectedSeasonLabel = computed(() => {
   return new Intl.DateTimeFormat(undefined, {
     month: 'long',
     year: 'numeric',
-  }).format(new Date(props.selectedSeasonYear, props.selectedSeasonMonth - 1, 1));
+  }).format(
+    new Date(props.selectedSeasonYear, props.selectedSeasonMonth - 1, 1)
+  );
 });
 
 const isRunningSeason = computed(

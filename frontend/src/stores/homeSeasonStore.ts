@@ -87,6 +87,28 @@ export const useHomeSeasonStore = defineStore('homeSeason', () => {
     return found ?? null;
   });
 
+  const hasPreviousSeason = computed(() => {
+    const year = selectedSeasonYear.value;
+    const month = selectedSeasonMonth.value;
+    if (year == null || month == null) return false;
+
+    return (
+      seasonsForYear.value.some((season) => season.month < month) ||
+      availableYears.value.some((availableYear) => availableYear < year)
+    );
+  });
+
+  const hasNextSeason = computed(() => {
+    const year = selectedSeasonYear.value;
+    const month = selectedSeasonMonth.value;
+    if (year == null || month == null) return false;
+
+    return (
+      seasonsForYear.value.some((season) => season.month > month) ||
+      availableYears.value.some((availableYear) => availableYear > year)
+    );
+  });
+
   const selectedSeasonProgress = computed(() => {
     return selectedSeason.value?.progress ?? null;
   });
@@ -291,6 +313,57 @@ export const useHomeSeasonStore = defineStore('homeSeason', () => {
     }
   }
 
+  async function selectAdjacentSeason(direction: -1 | 1): Promise<void> {
+    const year = selectedSeasonYear.value;
+    const month = selectedSeasonMonth.value;
+    if (year == null || month == null) return;
+
+    const seasonsInYear = seasonsForYear.value.filter((season) =>
+      direction < 0 ? season.month < month : season.month > month
+    );
+
+    if (seasonsInYear.length > 0) {
+      const adjacent = seasonsInYear.reduce((closest, season) =>
+        direction < 0
+          ? season.month > closest.month
+            ? season
+            : closest
+          : season.month < closest.month
+          ? season
+          : closest
+      );
+      selectedSeasonMonth.value = adjacent.month;
+      return;
+    }
+
+    const targetYears = availableYears.value
+      .filter((availableYear) =>
+        direction < 0 ? availableYear < year : availableYear > year
+      )
+      .sort((a, b) => (direction < 0 ? b - a : a - b));
+
+    for (const targetYear of targetYears) {
+      const targetSeasons = await ensureSeasonsForYear(targetYear);
+      if (targetSeasons.length === 0) continue;
+
+      const targetMonth = targetSeasons.reduce(
+        (closest, season) =>
+          direction < 0
+            ? season.month > closest
+              ? season.month
+              : closest
+            : season.month < closest
+            ? season.month
+            : closest,
+        targetSeasons[0].month
+      );
+
+      selectedSeasonMonth.value = targetMonth;
+      selectedSeasonYear.value = targetYear;
+      return;
+    }
+  }
+
   return {
     // state
     selectedYear,
@@ -309,6 +382,8 @@ export const useHomeSeasonStore = defineStore('homeSeason', () => {
     seasonMonthOptions,
     selectedSeasonId,
     selectedSeason,
+    hasPreviousSeason,
+    hasNextSeason,
     selectedSeasonProgress,
     isSelectedSeasonRunning,
     isCurrentSeasonRunning,
@@ -318,5 +393,6 @@ export const useHomeSeasonStore = defineStore('homeSeason', () => {
     refreshInBackground,
     reset,
     selectCurrentSeason,
+    selectAdjacentSeason,
   };
 });
