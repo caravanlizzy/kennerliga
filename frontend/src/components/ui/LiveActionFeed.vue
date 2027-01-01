@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div :class="{ 'live-action-feed--fit': fitToHeight }">
     <div v-if="loading" class="flex flex-center q-pa-md">
       <q-spinner-puff color="primary" size="2em" />
     </div>
@@ -9,10 +9,18 @@
     >
       {{ emptyText }}
     </div>
-    <div v-else :class="compact ? 'q-pa-none' : 'q-pa-sm'">
+    <div
+      v-else
+      ref="fitContent"
+      :class="[
+        compact ? 'q-pa-none' : 'q-pa-sm',
+        { 'live-action-feed__content--fit': fitToHeight },
+      ]"
+    >
       <!-- League Filters -->
       <div
         v-if="!hideFilters && !leagueId && availableLeagues.length > 1"
+        ref="fitFilters"
         class="row q-gutter-xs q-mb-md q-px-xs"
       >
         <q-chip
@@ -45,9 +53,18 @@
         </q-chip>
       </div>
 
-      <div class="column">
+      <div
+        ref="fitViewport"
+        class="column live-action-feed__viewport"
+        :class="{
+          'live-action-feed__viewport--fit': fitToHeight,
+          'live-action-feed__viewport--expanded': fitToHeight && showAll,
+        }"
+        :style="fitViewportStyle"
+      >
         <template v-for="(event, index) in displayedEvents" :key="event.id">
           <div
+            class="live-action-feed__entry"
             :class="
               compact
                 ? 'q-py-xs q-px-none column justify-center'
@@ -133,7 +150,9 @@
               <span v-else-if="event.type === 'GAME_FINISHED'">
                 <div class="row items-center no-wrap">
                   <div class="row items-center no-wrap ellipsis">
-                    <strong class="text-primary">{{ event.data.winner }}</strong>
+                    <strong class="text-primary">{{
+                      event.data.winner
+                    }}</strong>
                     <span class="q-mx-xs">wins</span>
                     <strong class="text-primary">{{
                       event.data.gameName
@@ -321,33 +340,26 @@
             class="q-my-xs"
           />
         </template>
+      </div>
 
-        <!-- Progressive disclosure toggle -->
-        <div
-          v-if="maxItems && filteredEvents.length > maxItems"
-          class="text-center q-pt-sm"
-        >
-          <KennerButton
-            flat
-            dense
-            size="sm"
-            color="primary"
-            :icon="showAll ? 'expand_less' : 'expand_more'"
-            :label="
-              showAll
-                ? 'Show less'
-                : `Show more (${filteredEvents.length - maxItems})`
-            "
-            @click="showAll = !showAll"
-          />
-        </div>
+      <!-- Progressive disclosure toggle -->
+      <div v-if="showToggle" ref="fitToggle" class="text-center q-pt-sm">
+        <KennerButton
+          flat
+          dense
+          size="sm"
+          color="primary"
+          :icon="showAll ? 'expand_less' : 'expand_more'"
+          :label="showAll ? 'Show less' : `Show more (${hiddenEventCount})`"
+          @click="showAll = !showAll"
+        />
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
+import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue';
 import { useQuasar } from 'quasar';
 import { leagueColors } from 'src/composables/leagueColors';
 import { TLiveEvent, TLiveEventType } from 'src/types';
@@ -364,6 +376,7 @@ interface Props {
   hideTimestamp?: boolean;
   compact?: boolean;
   maxItems?: number;
+  fitToHeight?: boolean;
   emptyText?: string;
 }
 
@@ -374,6 +387,7 @@ const props = withDefaults(defineProps<Props>(), {
   hideTimestamp: false,
   compact: false,
   maxItems: undefined,
+  fitToHeight: false,
   emptyText: 'No live actions yet.',
 });
 
@@ -381,6 +395,25 @@ const $q = useQuasar();
 const updateStore = useUpdateStore();
 const { getLeagueColor } = leagueColors();
 const showAll = ref(false);
+const fitContent = ref<HTMLElement | null>(null);
+const fitFilters = ref<HTMLElement | null>(null);
+const fitViewport = ref<HTMLElement | null>(null);
+const fitToggle = ref<HTMLElement | null>(null);
+const fitHasMore = ref(false);
+const fitVisibleCount = ref(0);
+const fitListHeight = ref<number | null>(null);
+let fitResizeObserver: ResizeObserver | null = null;
+let fitAnimationFrame: number | null = null;
+
+const fitViewportStyle = computed(() => {
+  if (!props.fitToHeight || showAll.value || fitListHeight.value === null) {
+    return undefined;
+  }
+
+  return {
+    clipPath: `inset(0 0 calc(100% - ${fitListHeight.value}px) 0)`,
+  };
+});
 
 const cacheKey = computed(() => {
   if (props.leagueId) return `live-action-league-${props.leagueId}`;
@@ -427,9 +460,112 @@ const filteredEvents = computed(() => {
 });
 
 const displayedEvents = computed(() => {
+  if (props.fitToHeight) return filteredEvents.value;
   if (!props.maxItems || showAll.value) return filteredEvents.value;
   return filteredEvents.value.slice(0, props.maxItems);
 });
+
+const showToggle = computed(() => {
+  if (props.fitToHeight) return showAll.value || fitHasMore.value;
+  return !!props.maxItems && filteredEvents.value.length > props.maxItems;
+});
+
+const hiddenEventCount = computed(() => {
+  if (props.fitToHeight) {
+    return Math.max(0, filteredEvents.value.length - fitVisibleCount.value);
+  }
+
+  return Math.max(0, filteredEvents.value.length - (props.maxItems ?? 0));
+});
+
+async function updateFitLayout() {
+  if (
+    !props.fitToHeight ||
+    loading.value ||
+    !fitContent.value ||
+    !fitViewport.value
+  ) {
+    fitHasMore.value = false;
+    fitVisibleCount.value = filteredEvents.value.length;
+    fitListHeight.value = null;
+    return;
+  }
+
+  await nextTick();
+
+  const content = fitContent.value;
+  const viewport = fitViewport.value;
+  const entries = Array.from(
+    viewport.querySelectorAll<HTMLElement>('.live-action-feed__entry')
+  );
+  const viewportTop = viewport.getBoundingClientRect().top;
+  const contentBottom = content.getBoundingClientRect().bottom;
+  const paddingBottom =
+    parseFloat(getComputedStyle(content).paddingBottom) || 0;
+  const availableHeight = Math.max(
+    0,
+    contentBottom - paddingBottom - viewportTop
+  );
+  const lastEntry = entries[entries.length - 1];
+  const needsToggle =
+    !!lastEntry &&
+    lastEntry.getBoundingClientRect().bottom >
+      viewportTop + availableHeight + 0.5;
+
+  if (fitHasMore.value !== needsToggle) {
+    fitHasMore.value = needsToggle;
+    await nextTick();
+  }
+
+  if (!needsToggle || showAll.value) {
+    fitVisibleCount.value = entries.length;
+    fitListHeight.value = null;
+    return;
+  }
+
+  const toggleHeight = fitToggle.value?.getBoundingClientRect().height ?? 0;
+  const visibleHeight = Math.max(0, availableHeight - toggleHeight);
+  let visibleCount = 0;
+  let listHeight = 0;
+
+  for (const entry of entries) {
+    const entryBottom = entry.getBoundingClientRect().bottom - viewportTop;
+    if (entryBottom > visibleHeight + 0.5) break;
+    visibleCount += 1;
+    listHeight = entryBottom;
+  }
+
+  fitVisibleCount.value = visibleCount;
+  fitListHeight.value = listHeight;
+}
+
+function scheduleFitUpdate() {
+  if (!props.fitToHeight || typeof requestAnimationFrame === 'undefined')
+    return;
+
+  if (fitResizeObserver) {
+    [
+      fitContent.value,
+      fitFilters.value,
+      fitViewport.value,
+      fitToggle.value,
+    ].forEach((element) => {
+      if (element) fitResizeObserver?.observe(element);
+    });
+  }
+
+  if (fitAnimationFrame !== null) cancelAnimationFrame(fitAnimationFrame);
+  fitAnimationFrame = requestAnimationFrame(() => {
+    fitAnimationFrame = null;
+    void updateFitLayout();
+  });
+}
+
+watch(
+  [() => props.fitToHeight, loading, filteredEvents, showAll],
+  scheduleFitUpdate,
+  { flush: 'post' }
+);
 
 function toggleLeagueFilter(lvl: number | string) {
   if (selectedLeagues.value.has(lvl)) {
@@ -495,6 +631,10 @@ function getEventDisplayType(event: TLiveEvent) {
 }
 
 onMounted(() => {
+  if (props.fitToHeight && typeof ResizeObserver !== 'undefined') {
+    fitResizeObserver = new ResizeObserver(() => scheduleFitUpdate());
+  }
+
   fetchEvents();
   const unsubSeason = updateStore.subscribe('/season/', fetchEvents);
   const unsubLeague = updateStore.subscribe('/league/', fetchEvents);
@@ -502,10 +642,14 @@ onMounted(() => {
     unsubSeason();
     unsubLeague();
   };
+
+  scheduleFitUpdate();
 });
 
 onUnmounted(() => {
   if (unsubscribe) unsubscribe();
+  fitResizeObserver?.disconnect();
+  if (fitAnimationFrame !== null) cancelAnimationFrame(fitAnimationFrame);
 });
 
 // High-contrast variants so tinted badge text stays crisp and readable on dark surfaces
@@ -579,6 +723,34 @@ function getEventIcon(event: TLiveEvent) {
 
 <style scoped lang="scss">
 .shrink-0 {
+  flex-shrink: 0;
+}
+
+.live-action-feed--fit {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.live-action-feed__content--fit {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.live-action-feed__viewport--fit {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.live-action-feed__viewport--expanded {
+  overflow-y: auto;
+}
+
+.live-action-feed__entry {
   flex-shrink: 0;
 }
 </style>
