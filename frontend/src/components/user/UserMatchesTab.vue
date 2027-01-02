@@ -125,63 +125,47 @@
           flat
           class="match-card q-mb-sm"
         >
-          <q-card-section class="match-card-section row items-center q-col-gutter-sm">
-            <div class="col">
-              <div class="text-subtitle1 text-weight-bold ellipsis">
-                {{ match.selectedGame.game_name || `Game #${match.selectedGame.game}` }}
+          <q-card-section class="match-card-section">
+            <div class="row items-center q-col-gutter-sm q-mb-sm">
+              <div class="col">
+                <div class="text-subtitle1 text-weight-bold ellipsis">
+                  {{ match.selectedGame.game_name || `Game #${match.selectedGame.game}` }}
+                </div>
+                <div class="text-caption text-grey-6">
+                  {{ match.selectedGame.season_name || 'Season' }}
+                  <span v-if="match.selectedGame.league_level != null">
+                    · League {{ match.selectedGame.league_level }}
+                  </span>
+                </div>
               </div>
-              <div class="text-caption text-grey-6">
-                {{ match.selectedGame.season_name || 'Season' }}
-                <span v-if="match.selectedGame.league_level != null">
-                  · League {{ match.selectedGame.league_level }}
-                </span>
+              <div class="col-auto">
+                <q-btn
+                  flat
+                  dense
+                  no-caps
+                  color="primary"
+                  icon-right="arrow_forward"
+                  label="Scoreboard"
+                  :to="{
+                    name: 'match-result-detail',
+                    params: { id: match.selectedGame.id },
+                  }"
+                />
               </div>
             </div>
-            <div class="col-auto">
-              <q-badge
-                :color="outcomeColor(match.outcome)"
-                :text-color="outcomeTextColor(match.outcome)"
-                class="q-px-sm q-py-xs"
-              >
-                {{ outcomeLabel(match.outcome) }}
-              </q-badge>
-            </div>
-            <div class="col-12">
-              <div class="row items-center justify-between q-gutter-sm">
-                <div class="result-player">
-                  <span class="text-caption text-grey-6">{{ profileName }}</span>
-                  <div class="text-body2 text-weight-bold">
-                    Place {{ match.playerResult.position ?? '—' }}
-                    <span v-if="match.playerResult.points != null" class="text-grey-6">
-                      · {{ match.playerResult.points }} pts
-                    </span>
-                  </div>
-                </div>
-                <q-icon name="compare_arrows" color="grey-5" />
-                <div class="result-player text-right">
-                  <span class="text-caption text-grey-6">{{ selectedOpponentName }}</span>
-                  <div class="text-body2 text-weight-bold">
-                    Place {{ match.opponentResult.position ?? '—' }}
-                    <span v-if="match.opponentResult.points != null" class="text-grey-6">
-                      · {{ match.opponentResult.points }} pts
-                    </span>
-                  </div>
-                </div>
-                <div class="col-auto">
-                  <q-btn
-                    flat
-                    dense
-                    no-caps
-                    color="primary"
-                    icon-right="arrow_forward"
-                    label="Scoreboard"
-                    :to="{
-                      name: 'match-result-detail',
-                      params: { id: match.selectedGame.id },
-                    }"
-                  />
-                </div>
-              </div>
+
+            <div class="match-results-row">
+              <MatchResultBadge
+                :result="match.playerResult"
+                :profile-name="profileName"
+                :is-current-user="true"
+              />
+              <q-icon name="compare_arrows" color="grey-5" class="vs-divider" />
+              <MatchResultBadge
+                :result="match.opponentResult"
+                :profile-name="selectedOpponentName"
+                :is-current-user="false"
+              />
             </div>
           </q-card-section>
         </q-card>
@@ -228,27 +212,16 @@
                 />
               </div>
             </div>
-            <div v-if="match.results.length" class="row q-col-gutter-sm">
-              <div
+            <div v-if="match.results.length" class="match-results-row">
+              <MatchResultBadge
                 v-for="result in match.results"
                 :key="result.id"
-                class="col-12 col-sm-6"
-              >
-                <div class="result-player">
-                  <span class="text-caption text-grey-6">
-                    {{ result.player_profile_name || `Player #${result.player_profile}` }}
-                    <span v-if="result.player_profile === profileId">(you)</span>
-                  </span>
-                  <div class="text-body2 text-weight-bold">
-                    Place {{ result.position ?? '—' }}
-                    <span v-if="result.points != null" class="text-grey-6">
-                      · {{ result.points }} pts
-                    </span>
-                  </div>
-                </div>
-              </div>
+                :result="result"
+                :profile-name="result.player_profile_name || `Player #${result.player_profile}`"
+                :is-current-user="result.player_profile === profileId"
+              />
             </div>
-            <div v-else class="text-body2 text-grey-6">
+            <div v-else class="text-body2 text-grey-6 text-center q-py-sm">
               Results are not available for this match.
             </div>
           </q-card-section>
@@ -274,7 +247,6 @@ import { computed } from 'vue';
 import {
   getHeadToHeadMatches,
   getPlayerMatchHistory,
-  type TMatchOutcome,
   type TPlayerMatchFilters,
 } from 'src/composables/userMatches';
 import type {
@@ -282,6 +254,7 @@ import type {
   TPlayerMatchHistoryGameDto,
   TPlayerMatchHistorySummary,
 } from 'src/types';
+import MatchResultBadge from './MatchResultBadge.vue';
 
 const props = defineProps<{
   matches: TPlayerMatchHistoryGameDto[];
@@ -358,33 +331,6 @@ function updateFilter(
   emit('filter-change', filters);
 }
 
-function outcomeLabel(outcome: TMatchOutcome): string {
-  return {
-    ahead: 'Finished ahead',
-    tied: 'Tied place',
-    behind: 'Finished behind',
-    unranked: 'No places',
-  }[outcome];
-}
-
-function outcomeColor(outcome: TMatchOutcome): string {
-  return {
-    ahead: 'green-1',
-    tied: 'grey-3',
-    behind: 'red-1',
-    unranked: 'blue-grey-1',
-  }[outcome];
-}
-
-function outcomeTextColor(outcome: TMatchOutcome): string {
-  return {
-    ahead: 'green-9',
-    tied: 'grey-8',
-    behind: 'red-9',
-    unranked: 'blue-grey-8',
-  }[outcome];
-}
-</script>
 
 <style scoped lang="scss">
 .empty-state {
@@ -404,10 +350,15 @@ function outcomeTextColor(outcome: TMatchOutcome): string {
   padding: 10px 14px;
 }
 
-.result-player {
-  min-width: 0;
-  padding: 6px 9px;
-  border-radius: 7px;
-  background: var(--kenner-surface-subtle);
+.vs-divider {
+  font-size: 16px;
+  opacity: 0.5;
+}
+
+.match-results-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 </style>
