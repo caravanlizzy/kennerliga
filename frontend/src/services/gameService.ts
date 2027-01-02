@@ -524,6 +524,7 @@ export async function fetchGame(gameId: number): Promise<TGameDto> {
 export async function fetchSelectedGames(params?: {
   league?: number;
   profile?: number;
+  participant_profile?: number;
   season?: number;
   has_results?: boolean;
 }): Promise<TSelectedGameDto[]> {

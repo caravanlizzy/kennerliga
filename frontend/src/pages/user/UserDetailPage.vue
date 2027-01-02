@@ -94,6 +94,7 @@
             narrow-indicator
           >
             <q-tab name="games" icon="sports_esports" label="Games" />
+            <q-tab name="matches" icon="sports_kabaddi" label="Matches" />
             <q-tab name="picks" icon="push_pin" label="Picks" />
             <q-tab name="seasons" icon="emoji_events" label="Seasons" />
           </q-tabs>
@@ -120,6 +121,16 @@
                 :filtered-game-stats="filteredGameStats"
                 :profile-id="user?.profile?.id || user?.profile_id"
                 :profile-name="user?.profile?.name || user?.username"
+              />
+            </q-tab-panel>
+
+            <!-- Matches Tab -->
+            <q-tab-panel name="matches" class="q-pa-none">
+              <UserMatchesTab
+                :matches="playerMatches"
+                :profile-id="user?.profile?.id || user?.profile_id"
+                :profile-name="user?.profile?.name || user?.username"
+                :loading="loadingMatches"
               />
             </q-tab-panel>
 
@@ -187,10 +198,12 @@ import UserHero from 'components/user/UserHero.vue';
 import UserPicks from 'components/user/UserPicks.vue';
 import UserPerformance from 'components/user/UserPerformance.vue';
 import UserGamesTab from 'components/user/UserGamesTab.vue';
+import UserMatchesTab from 'components/user/UserMatchesTab.vue';
 import UserSeasonsTab from 'components/user/UserSeasonsTab.vue';
 import UserSettingsCard from 'components/user/UserSettingsCard.vue';
 import KennerButton from 'components/base/KennerButton.vue';
 import { useResponsive } from 'src/composables/responsive';
+import { fetchSelectedGames } from 'src/services/gameService';
 import type {
   TUserDto,
   TSeasonParticipantDto,
@@ -199,6 +212,7 @@ import type {
   TPlayerPickedGame,
   TPlayerGameRecord,
   TUserEloData,
+  TSelectedGameDto,
 } from 'src/types';
 
 const { isMobile } = useResponsive();
@@ -208,6 +222,7 @@ const userStore = useUserStore();
 const loadingUser = ref(true);
 const loadingStats = ref(true);
 const loadingSeasons = ref(true);
+const loadingMatches = ref(true);
 const user = ref<TUserDto | null>(null);
 
 const isMe = computed(() => {
@@ -231,6 +246,7 @@ const overallStats = ref({
 });
 const eloData = ref<TUserEloData | undefined>(undefined);
 const gameStats = ref<TPlayerGameStat[]>([]);
+const playerMatches = ref<TSelectedGameDto[]>([]);
 const topGames = ref<TPlayerGameStat[]>([]);
 const records = ref<TPlayerGameRecord[]>([]);
 const pickedGames = ref<TPlayerPickedGame[]>([]);
@@ -242,8 +258,10 @@ async function load() {
   loadingUser.value = true;
   loadingStats.value = true;
   loadingSeasons.value = true;
+  loadingMatches.value = true;
   user.value = null;
   userSeasonList.value = [];
+  playerMatches.value = [];
 
   const username = String(route.params.username || '');
   try {
@@ -258,20 +276,24 @@ async function load() {
         // Trigger background loads
         fetchStatistics(foundUser.id);
         fetchSeasonParticipation(profileId);
+        fetchPlayerMatches(profileId);
       } else {
         loadingStats.value = false;
         loadingSeasons.value = false;
+        loadingMatches.value = false;
       }
     } else {
       loadingUser.value = false;
       loadingStats.value = false;
       loadingSeasons.value = false;
+      loadingMatches.value = false;
     }
   } catch (err) {
     console.error('Failed to load user details:', err);
     loadingUser.value = false;
     loadingStats.value = false;
     loadingSeasons.value = false;
+    loadingMatches.value = false;
   }
 }
 
@@ -309,6 +331,20 @@ async function fetchSeasonParticipation(profileId: number) {
     console.error('Failed to load season participation:', err);
   } finally {
     loadingSeasons.value = false;
+  }
+}
+
+async function fetchPlayerMatches(profileId: number) {
+  loadingMatches.value = true;
+  try {
+    playerMatches.value = await fetchSelectedGames({
+      has_results: true,
+      participant_profile: profileId,
+    });
+  } catch (err) {
+    console.error('Failed to load player matches:', err);
+  } finally {
+    loadingMatches.value = false;
   }
 }
 

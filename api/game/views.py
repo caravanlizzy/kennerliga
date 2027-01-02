@@ -264,6 +264,11 @@ class SelectedGameViewSet(ModelViewSet):
                 queryset = queryset.filter(result_count__gt=0)
             elif has_results.lower() == "false":
                 queryset = queryset.filter(result_count=0)
+        participant_profile = self.request.query_params.get("participant_profile")
+        if participant_profile:
+            queryset = queryset.filter(
+                result__player_profile_id=participant_profile
+            ).distinct()
         return queryset
 
 

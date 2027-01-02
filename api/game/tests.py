@@ -328,6 +328,60 @@ class GameAPITests(TestCase):
         self.assertEqual(res_season.status_code, 200)
         self.assertEqual(len(res_season.data), 1)
 
+    def test_selected_games_can_be_filtered_by_result_participant(self):
+        from result.models import Result
+
+        selected_game = SelectedGame.objects.create(
+            game=self.game,
+            league=self.league,
+            profile=self.profile,
+        )
+        opponent = PlayerProfile.objects.create(profile_name="Opponent")
+        Result.objects.create(
+            season=self.season,
+            league=self.league,
+            selected_game=selected_game,
+            player_profile=self.profile,
+            points=100,
+            position=1,
+        )
+        Result.objects.create(
+            season=self.season,
+            league=self.league,
+            selected_game=selected_game,
+            player_profile=opponent,
+            points=80,
+            position=2,
+        )
+
+        unrelated_game = Game.objects.create(
+            name="Unrelated game",
+            min_players=1,
+            max_players=4,
+            platform=self.platform,
+        )
+        unrelated_selected_game = SelectedGame.objects.create(
+            game=unrelated_game,
+            league=self.league,
+            profile=self.profile,
+        )
+        Result.objects.create(
+            season=self.season,
+            league=self.league,
+            selected_game=unrelated_selected_game,
+            player_profile=opponent,
+            points=90,
+            position=1,
+        )
+
+        response = self.client.get(
+            f"/api/game/selected-games/?has_results=true&participant_profile={self.profile.id}"
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([item["id"] for item in response.data], [selected_game.id])
+        self.assertEqual(len(response.data[0]["results"]), 2)
+
     def test_full_game_create_related_games(self):
         steam = Platform.objects.create(name="Steam")
         related_game = Game.objects.create(name="Catan", platform=steam)
