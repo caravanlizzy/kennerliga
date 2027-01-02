@@ -11,86 +11,90 @@
         {{ overallStats.total_games }} Games Total
       </div>
     </q-card-section>
-    <q-card-section class="q-pa-md">
-      <div class="row q-col-gutter-sm q-mb-lg">
-        <div class="col-4">
-          <q-card flat bordered class="column items-center q-pa-sm stat-tile">
-            <div class="text-h5 text-weight-bolder text-positive">
-              {{
-                (
-                  (overallStats.wins / (overallStats.total_games || 1)) *
-                  100
-                ).toFixed(0)
-              }}<span class="text-caption text-weight-medium">%</span>
-            </div>
-            <div
-              class="text-caption text-grey-6 text-uppercase text-weight-bolder letter-spacing-1 q-mt-xs"
-              style="font-size: 0.65rem"
-            >
-              Win Rate
-            </div>
-          </q-card>
-        </div>
-        <div class="col-4">
-          <q-card flat bordered class="column items-center q-pa-sm stat-tile">
-            <div class="text-h5 text-weight-bolder text-primary">
-              #{{ (overallStats.avg_pos || 0).toFixed(1) }}
-            </div>
-            <div
-              class="text-caption text-grey-6 text-uppercase text-weight-bolder letter-spacing-1 q-mt-xs"
-              style="font-size: 0.65rem"
-            >
-              Avg Pos
-            </div>
-          </q-card>
-        </div>
-        <div class="col-4">
-          <q-card flat bordered class="column items-center q-pa-sm stat-tile">
-            <div class="text-h5 text-weight-bolder text-indigo-7">
-              {{
-                elo?.rating !== undefined && elo?.rating !== null
-                  ? Math.round(elo.rating)
-                  : 1500
-              }}
-            </div>
-            <div
-              class="text-caption text-grey-6 text-uppercase text-weight-bolder letter-spacing-1 q-mt-xs"
-              style="font-size: 0.65rem"
-            >
-              {{ elo?.rank ? `#${elo.rank} Elo` : 'Elo' }}
-            </div>
-          </q-card>
+    <q-card-section class="row items-center q-col-gutter-md q-pa-md">
+      <div class="col-12 col-md-5">
+        <div class="row q-col-gutter-sm">
+          <div class="col-4">
+            <q-card flat bordered class="column items-center q-pa-sm stat-tile">
+              <div class="text-h5 text-weight-bolder text-heading">
+                {{
+                  (
+                    (overallStats.wins / (overallStats.total_games || 1)) *
+                    100
+                  ).toFixed(0)
+                }}<span class="text-caption text-weight-medium">%</span>
+              </div>
+              <div
+                class="text-caption text-grey-6 text-uppercase text-weight-bolder letter-spacing-1 q-mt-xs"
+                style="font-size: 0.65rem"
+              >
+                Win Rate
+              </div>
+            </q-card>
+          </div>
+          <div class="col-4">
+            <q-card flat bordered class="column items-center q-pa-sm stat-tile">
+              <div class="text-h5 text-weight-bolder text-heading">
+                #{{ (overallStats.avg_pos || 0).toFixed(1) }}
+              </div>
+              <div
+                class="text-caption text-grey-6 text-uppercase text-weight-bolder letter-spacing-1 q-mt-xs"
+                style="font-size: 0.65rem"
+              >
+                Avg Pos
+              </div>
+            </q-card>
+          </div>
+          <div class="col-4">
+            <q-card flat bordered class="column items-center q-pa-sm stat-tile">
+              <div class="text-h5 text-weight-bolder text-heading">
+                {{
+                  elo?.rating !== undefined && elo?.rating !== null
+                    ? Math.round(elo.rating)
+                    : 1500
+                }}
+              </div>
+              <div
+                class="text-caption text-grey-6 text-uppercase text-weight-bolder letter-spacing-1 q-mt-xs"
+                style="font-size: 0.65rem"
+              >
+                {{ elo?.rank ? `#${elo.rank} Elo` : 'Elo' }}
+              </div>
+            </q-card>
+          </div>
         </div>
       </div>
 
-      <div
-        class="text-caption text-uppercase text-weight-bolder text-grey-6 q-mb-sm letter-spacing-1"
-      >
-        Rank Distribution
-      </div>
-      <div class="column q-gutter-y-xs">
+      <div class="col-12 col-md-7">
         <div
-          v-for="pos in [1, 2, 3, 4]"
-          :key="pos"
-          class="distribution-row row items-center q-col-gutter-sm q-py-xs"
+          class="text-caption text-uppercase text-weight-bolder text-grey-6 q-mb-sm letter-spacing-1"
         >
-          <div class="col-2 text-weight-bold text-grey-7">
-            {{ pos }}{{ getOrdinal(pos) }}
-          </div>
-          <div class="col">
-            <q-linear-progress
-              :value="
-                (overallStats.positions[pos] || 0) /
-                (overallStats.total_games || 1)
-              "
-              size="8px"
-              :color="getPosColor(pos)"
-              class="rounded-borders rank-progress-bar"
-            />
-          </div>
-          <div class="col-3 text-right">
-            <div class="text-weight-bolder" :class="getPosColorClass(pos)">
-              {{ overallStats.positions[pos] || 0 }}
+          Rank Distribution
+        </div>
+        <div class="column q-gutter-y-xs">
+          <div
+            v-for="pos in [1, 2, 3, 4]"
+            :key="pos"
+            class="distribution-row row items-center q-col-gutter-sm q-py-xs"
+          >
+            <div class="col-2 text-weight-bold text-grey-7">
+              {{ pos }}{{ getOrdinal(pos) }}
+            </div>
+            <div class="col">
+              <q-linear-progress
+                :value="
+                  (overallStats.positions[pos] || 0) /
+                  (overallStats.total_games || 1)
+                "
+                size="8px"
+                :color="getPosColor(pos)"
+                class="rounded-borders rank-progress-bar"
+              />
+            </div>
+            <div class="col-3 text-right">
+              <div class="text-weight-bolder" :class="getPosColorClass(pos)">
+                {{ overallStats.positions[pos] || 0 }}
+              </div>
             </div>
           </div>
         </div>
@@ -120,18 +124,7 @@ function getOrdinal(n: number) {
 }
 
 function getPosColor(pos: number) {
-  switch (pos) {
-    case 1:
-      return 'amber-8';
-    case 2:
-      return 'blue-grey-4';
-    case 3:
-      return 'orange-9';
-    case 4:
-      return 'brown-5';
-    default:
-      return 'grey-6';
-  }
+  return pos === 1 ? 'primary' : 'blue-grey-4';
 }
 
 function getPosColorClass(pos: number) {
@@ -143,7 +136,7 @@ function getPosColorClass(pos: number) {
 .surface-card {
   background: var(--surface-bg) !important;
   border-color: var(--surface-border) !important;
-  border-radius: 12px;
+  border-radius: 10px;
 }
 
 .surface-card-header {
@@ -152,10 +145,14 @@ function getPosColorClass(pos: number) {
   border-bottom: 1px solid var(--divider);
 }
 
+.text-heading {
+  color: var(--text-heading) !important;
+}
+
 .stat-tile {
   background: var(--stat-tile-bg, var(--kenner-surface-subtle));
   border: 1px solid var(--surface-border) !important;
-  border-radius: 12px;
+  border-radius: 10px;
 }
 
 .distribution-row {

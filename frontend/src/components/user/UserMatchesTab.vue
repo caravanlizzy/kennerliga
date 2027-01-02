@@ -125,7 +125,7 @@
           flat
           class="match-card q-mb-sm"
         >
-          <q-card-section class="row items-center q-col-gutter-sm">
+          <q-card-section class="match-card-section row items-center q-col-gutter-sm">
             <div class="col">
               <div class="text-subtitle1 text-weight-bold ellipsis">
                 {{ match.selectedGame.game_name || `Game #${match.selectedGame.game}` }}
@@ -197,7 +197,7 @@
           flat
           class="match-card q-mb-sm"
         >
-          <q-card-section>
+          <q-card-section class="match-card-section">
             <div class="row items-center q-col-gutter-sm q-mb-sm">
               <div class="col">
                 <div class="text-subtitle1 text-weight-bold ellipsis">
@@ -218,7 +218,7 @@
                   flat
                   dense
                   no-caps
-                  color="primary"
+                  color="grey-8"
                   icon-right="arrow_forward"
                   label="Scoreboard"
                   :to="{
@@ -258,7 +258,7 @@
       <div v-if="hasMore" class="text-center q-mt-md">
         <q-btn
           outline
-          color="primary"
+          color="grey-8"
           label="Load more matches"
           :loading="loading"
           :disable="loading"
@@ -396,11 +396,18 @@ function outcomeTextColor(outcome: TMatchOutcome): string {
 .summary-card,
 .match-card {
   border: 1px solid var(--kenner-border-color);
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--kenner-card-bg);
+}
+
+.match-card-section {
+  padding: 10px 14px;
 }
 
 .result-player {
   min-width: 0;
+  padding: 6px 9px;
+  border-radius: 7px;
+  background: var(--kenner-surface-subtle);
 }
 </style>

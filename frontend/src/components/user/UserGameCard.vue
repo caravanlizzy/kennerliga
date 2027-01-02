@@ -11,9 +11,7 @@
         <div class="row items-center q-gutter-x-xs no-wrap">
           <q-badge
             v-if="recordScore != null"
-            color="deep-orange-1"
-            text-color="deep-orange-9"
-            class="text-weight-bolder plays-badge"
+            class="text-weight-bolder plays-badge plays-badge--record"
           >
             <q-icon name="local_fire_department" size="10px" class="q-mr-xs" />
             {{ recordScore }} VP
@@ -40,7 +38,7 @@
       <div class="row items-center no-wrap metrics-container q-pa-sm">
         <!-- Win Rate -->
         <div class="col-auto q-px-md text-center border-right">
-          <div class="text-h6 text-weight-bolder text-positive stats-value">
+          <div class="text-h6 text-weight-bolder text-heading stats-value">
             {{ game.winRate.toFixed(0)
             }}<span class="text-caption text-weight-medium">%</span>
           </div>
@@ -51,7 +49,7 @@
 
         <!-- Avg Pos -->
         <div class="col-auto q-px-md text-center border-right">
-          <div class="text-h6 text-weight-bolder text-primary stats-value">
+          <div class="text-h6 text-weight-bolder text-heading stats-value">
             #{{ game.avgPos.toFixed(1) }}
           </div>
           <div class="text-caption text-grey-6 text-weight-bolder stats-label">
@@ -66,10 +64,7 @@
               v-for="(p, idx) in game.positions.slice(-5).reverse()"
               :key="idx"
               class="mini-result-badge flex flex-center text-weight-bolder"
-              :class="[
-                `bg-${getPosColor(p)}`,
-                p === 1 ? 'mini-result-badge--dark-text' : 'text-white',
-              ]"
+              :class="{ 'mini-result-badge--winner': p === 1 }"
             >
               {{ p }}
             </div>
@@ -133,20 +128,6 @@ function onPlaysClick(e: Event) {
   });
 }
 
-function getPosColor(pos: number) {
-  switch (pos) {
-    case 1:
-      return 'amber-8';
-    case 2:
-      return 'blue-grey-4';
-    case 3:
-      return 'orange-9';
-    case 4:
-      return 'brown-5';
-    default:
-      return 'grey-6';
-  }
-}
 </script>
 
 <style scoped lang="scss">
@@ -176,6 +157,11 @@ function getPosColor(pos: number) {
   }
 }
 
+.plays-badge--record {
+  background: var(--kenner-warning-bg);
+  color: var(--kenner-warning-text);
+}
+
 .metrics-container {
   border-radius: 10px;
   background: var(--kenner-surface-subtle);
@@ -201,10 +187,12 @@ function getPosColor(pos: number) {
   height: 18px;
   font-size: 0.7rem;
   border-radius: 4px;
+  background: var(--kenner-surface-muted);
+  color: var(--kenner-text-secondary);
 
-  // Dark text on the amber badge in both themes (text-black is remapped in dark mode)
-  &--dark-text {
-    color: #000;
+  &--winner {
+    background: var(--kenner-gold-bg);
+    color: var(--kenner-gold-text);
   }
 }
 

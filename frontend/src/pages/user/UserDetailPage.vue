@@ -29,26 +29,19 @@
       v-if="loadingUser && !user"
       class="q-px-md q-py-lg max-width-container q-mx-auto"
     >
-      <div class="row q-col-gutter-lg">
-        <div class="col-12 col-md-4">
-          <q-skeleton
-            type="rect"
-            height="200px"
-            class="q-mb-lg rounded-borders"
-          />
-          <q-skeleton type="rect" height="300px" class="rounded-borders" />
-        </div>
-        <div class="col-12 col-md-8">
-          <q-skeleton
-            type="rect"
-            height="48px"
-            class="q-mb-lg rounded-borders"
-          />
-          <div class="row q-col-gutter-md">
-            <div v-for="i in 6" :key="i" class="col-12 col-sm-6 col-md-4">
-              <q-skeleton type="rect" height="100px" class="rounded-borders" />
-            </div>
-          </div>
+      <q-skeleton
+        type="rect"
+        height="170px"
+        class="q-mb-lg rounded-borders"
+      />
+      <q-skeleton
+        type="rect"
+        height="48px"
+        class="q-mb-lg rounded-borders"
+      />
+      <div class="row q-col-gutter-md">
+        <div v-for="i in 6" :key="i" class="col-12 col-sm-6 col-md-4">
+          <q-skeleton type="rect" height="100px" class="rounded-borders" />
         </div>
       </div>
     </div>
@@ -62,27 +55,20 @@
         class="row"
         :class="isMobile ? 'q-col-gutter-sm' : 'q-col-gutter-lg'"
       >
-        <!-- Left Column: User Summary & Actions -->
-        <div class="col-12 col-md-4">
-          <div class="sticky-top">
-            <!-- Overall Performance Summary -->
-            <div v-if="loadingStats" :class="isMobile ? 'q-mb-sm' : 'q-mb-lg'">
-              <q-skeleton type="rect" height="350px" class="rounded-borders" />
-            </div>
-            <UserPerformance
-              v-else
-              :class="isMobile ? 'q-mb-sm' : 'q-mb-lg'"
-              :overall-stats="overallStats"
-              :elo="eloData"
-            />
-
-            <!-- User Settings for logged-in user -->
-            <UserSettingsCard v-if="isMe" />
+        <div class="col-12">
+          <div v-if="loadingStats" :class="isMobile ? 'q-mb-sm' : 'q-mb-lg'">
+            <q-skeleton type="rect" height="170px" class="rounded-borders" />
           </div>
+          <UserPerformance
+            v-else
+            :class="isMobile ? 'q-mb-sm' : 'q-mb-lg'"
+            :overall-stats="overallStats"
+            :elo="eloData"
+          />
+          <UserSettingsCard v-if="isMe" />
         </div>
 
-        <!-- Right Column: Tabs for detailed view & Settings -->
-        <div class="col-12 col-md-8">
+        <div class="col-12">
           <q-tabs
             v-model="tab"
             dense

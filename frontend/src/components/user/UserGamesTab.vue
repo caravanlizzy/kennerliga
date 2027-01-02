@@ -1,12 +1,12 @@
 <template>
   <div class="user-games-tab">
     <!-- Game Records Highlight -->
-    <div v-if="records && records.length > 0" class="q-mb-xl">
+    <div v-if="records && records.length > 0" class="q-mb-lg">
       <div class="row items-center q-mb-md">
         <q-icon
           name="local_fire_department"
-          color="deep-orange-6"
-          size="24px"
+          color="grey-7"
+          size="22px"
           class="q-mr-sm"
         />
         <div class="text-h5 text-weight-bolder text-heading tracking-tighter">
@@ -23,7 +23,7 @@
         <div
           v-for="record in records"
           :key="'record-' + record.game_id"
-          class="col-12 col-sm-6 col-md-4"
+          class="col-12 col-sm-6 col-md-4 col-lg-3"
         >
           <q-card
             flat
@@ -32,7 +32,7 @@
             @click="onRecordClick(record)"
           >
             <div
-              class="record-badge absolute-top-left q-pa-sm text-weight-bolder shadow-2 row items-center"
+              class="record-badge absolute-top-left text-weight-bold row items-center"
             >
               <q-icon
                 name="local_fire_department"
@@ -41,39 +41,38 @@
               />
               RECORD
             </div>
-            <q-card-section class="q-pt-xl q-pb-md text-center">
+            <q-card-section class="record-card-content row items-center justify-between no-wrap q-pt-lg q-pb-sm q-px-md">
               <div
-                class="text-subtitle1 text-weight-bolder text-heading ellipsis q-mb-xs"
+                class="record-game-title text-subtitle2 text-weight-bold text-heading ellipsis q-mr-sm"
               >
                 {{ record.game_name }}
               </div>
-              <div
-                v-if="record.platform"
-                class="text-caption text-grey-6 q-mb-xs"
-              >
-                {{ record.platform }}
-              </div>
-              <div class="row justify-center items-baseline q-mt-sm">
-                <div class="text-h4 text-weight-bolder text-deep-orange-7">
-                  {{ record.record_score }}
+              <div class="column items-end no-wrap">
+                <div v-if="record.platform" class="text-caption text-grey-6">
+                  {{ record.platform }}
                 </div>
-                <div
-                  class="text-caption text-grey-6 text-weight-bolder q-ml-xs"
-                >
-                  VP
+                <div class="row items-baseline no-wrap">
+                  <div class="record-score text-h5 text-weight-bold">
+                    {{ record.record_score }}
+                  </div>
+                  <div
+                    class="text-caption text-grey-6 text-weight-bolder q-ml-xs"
+                  >
+                    VP
+                  </div>
                 </div>
               </div>
             </q-card-section>
-            <div class="card-footer-accent bg-deep-orange-6" />
+            <div class="card-footer-accent" />
           </q-card>
         </div>
       </div>
     </div>
 
     <!-- Top Games Highlight -->
-    <div v-if="topGames.length > 0" class="q-mb-xl">
+    <div v-if="topGames.length > 0" class="q-mb-lg">
       <div class="row items-center q-mb-md">
-        <q-icon name="stars" color="amber-8" size="24px" class="q-mr-sm" />
+        <q-icon name="stars" color="grey-7" size="22px" class="q-mr-sm" />
         <div class="text-h5 text-weight-bolder text-heading tracking-tighter">
           Hall of Fame
         </div>
@@ -84,11 +83,11 @@
           Best Winrates
         </div>
       </div>
-      <div class="row q-col-gutter-md">
+      <div class="row justify-center q-col-gutter-md">
         <div
           v-for="(game, idx) in topGames"
           :key="'top-' + game.name"
-          class="col-12 col-sm-4"
+          class="col-12 col-sm-6 col-lg-3"
         >
           <q-card
             flat
@@ -96,7 +95,7 @@
             :class="`rank-${idx + 1}`"
           >
             <div
-              class="rank-badge absolute-top-left q-pa-sm text-weight-bolder shadow-2"
+              class="rank-badge absolute-top-left text-weight-bold"
             >
               <q-icon
                 v-if="idx === 0"
@@ -106,17 +105,16 @@
               />
               #{{ idx + 1 }}
             </div>
-            <q-card-section class="q-pt-xl q-pb-md text-center">
+            <q-card-section class="top-game-card-content q-pt-lg q-pb-sm q-px-md text-center">
               <div
-                class="text-subtitle1 text-weight-bolder text-heading ellipsis q-mb-xs"
+                class="text-subtitle2 text-weight-bold text-heading ellipsis q-mb-xs"
               >
                 {{ game.name }}
               </div>
               <div class="row justify-center q-gutter-x-md q-mt-sm">
                 <div class="column">
                   <div
-                    class="text-h5 text-weight-bolder"
-                    :class="idx === 0 ? 'text-positive' : 'text-grey-9'"
+                    class="top-game-metric text-h6 text-weight-bold"
                   >
                     {{ game.winRate.toFixed(0) }}%
                   </div>
@@ -134,8 +132,7 @@
                 />
                 <div class="column">
                   <div
-                    class="text-h5 text-weight-bolder"
-                    :class="idx === 0 ? 'text-primary' : 'text-grey-9'"
+                    class="top-game-metric text-h6 text-weight-bold"
                   >
                     #{{ game.avgPos.toFixed(1) }}
                   </div>
@@ -152,7 +149,7 @@
                 outline
                 color="grey-4"
                 text-color="grey-7"
-                class="q-mt-md text-weight-bold"
+                class="plays-chip q-mt-xs text-weight-medium"
                 :class="{ 'cursor-pointer hover-scale': game.id || game.game_id }"
                 style="font-size: 0.65rem"
                 @click="onTopGameClick(game)"
@@ -323,84 +320,75 @@ function onRecordClick(record: TPlayerGameRecord) {
 }
 
 .record-game-card {
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--kenner-card-bg);
   border: 1px solid var(--surface-border);
 
   .record-badge {
-    border-bottom-right-radius: 12px;
-    font-size: 0.75rem;
-    padding: 6px 12px;
+    border-bottom-right-radius: 8px;
+    font-size: 0.65rem;
+    padding: 4px 8px;
     z-index: 2;
-    background: #ffedd5;
-    color: #c2410c;
-  }
-
-  .body--dark & {
-    .record-badge {
-      background: rgba(234, 88, 12, 0.25);
-      color: #fb923c;
-    }
+    background: var(--kenner-warning-bg);
+    color: var(--kenner-warning-text);
   }
 }
 
+.record-card-content {
+  min-height: 88px;
+}
+
+.record-game-title {
+  min-width: 0;
+}
+
+.record-score {
+  color: var(--kenner-text-color);
+  line-height: 1.15;
+}
+
 .top-game-card {
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--kenner-card-bg);
   border: 1px solid var(--surface-border);
 
   .rank-badge {
-    border-bottom-right-radius: 12px;
-    font-size: 0.8rem;
-    padding: 6px 14px;
+    border-bottom-right-radius: 8px;
+    font-size: 0.7rem;
+    padding: 4px 9px;
     z-index: 2;
-    font-weight: 900;
   }
-  // Shared gold/silver/bronze palette with the statistics page.
+
   &.rank-1 .rank-badge {
-    background: #f6d365;
-    color: #7a5b00;
+    background: var(--kenner-gold-bg);
+    color: var(--kenner-gold-text);
   }
   &.rank-2 .rank-badge {
-    background: #d7dde8;
-    color: #4b5563;
+    background: var(--kenner-silver-bg);
+    color: var(--kenner-silver-text);
   }
   &.rank-3 .rank-badge {
-    background: #d6a77a;
-    color: #6b3f16;
-  }
-
-  .body--dark & {
-    &.rank-1 .rank-badge {
-      background: var(--kenner-gold-bg);
-      color: var(--kenner-gold-text);
-    }
-    &.rank-2 .rank-badge {
-      background: var(--kenner-silver-bg);
-      color: var(--kenner-silver-text);
-    }
-    &.rank-3 .rank-badge {
-      background: var(--kenner-bronze-bg);
-      color: var(--kenner-bronze-text);
-    }
+    background: var(--kenner-bronze-bg);
+    color: var(--kenner-bronze-text);
   }
 }
 
-.bg-rank-1 {
-  background: #f6d365;
+.top-game-metric {
+  color: var(--kenner-text-color);
+  line-height: 1.15;
 }
-.bg-rank-2 {
-  background: #d7dde8;
-}
-.bg-rank-3 {
-  background: #d6a77a;
+
+.plays-chip {
+  color: var(--kenner-text-muted) !important;
+  border-color: var(--surface-border) !important;
 }
 
 .card-footer-accent {
-  height: 4px;
+  height: 2px;
   width: 100%;
   position: absolute;
   bottom: 0;
+  background: var(--surface-border);
 }
 
 .surface-card {
