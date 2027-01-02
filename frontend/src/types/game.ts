@@ -120,6 +120,46 @@ export type TSelectedGameDto = {
   results?: TMatchResultDto[];
 };
 
+export type TPlayerMatchHistoryResultDto = Pick<
+  TMatchResultDto,
+  'id' | 'player_profile' | 'player_profile_name' | 'points' | 'position'
+>;
+
+export type TPlayerMatchHistoryGameDto = {
+  id: number;
+  game: number;
+  game_name: string;
+  created_at: string;
+  league_level: number;
+  season_id: number | null;
+  season_name: string | null;
+  season_year: number | null;
+  results: TPlayerMatchHistoryResultDto[];
+};
+
+export type TPlayerMatchHistoryFilters = {
+  opponents: { id: number; name: string }[];
+  games: { id: number; name: string }[];
+  years: number[];
+};
+
+export type TPlayerMatchHistorySummary = {
+  matches: number;
+  ahead: number;
+  tied: number;
+  behind: number;
+  unranked: number;
+};
+
+export type TPlayerMatchHistoryResponse = {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: TPlayerMatchHistoryGameDto[];
+  filter_options: TPlayerMatchHistoryFilters;
+  summary: TPlayerMatchHistorySummary;
+};
+
 export type TSelectedGameDtoPayload = {
   game: number;
   selected_options: {

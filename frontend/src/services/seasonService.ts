@@ -6,6 +6,7 @@ import {
   TLeagueDto,
   TLiveEvent,
   TSeasonLeagueWinners,
+  TProfileSeasonHistoryDto,
 } from 'src/types';
 import { unwrapList } from 'src/services/httpTypes';
 
@@ -419,6 +420,16 @@ export async function fetchParticipantsForProfile(
   return unwrapList<TSeasonParticipantDto & { season_details?: TSeasonDto }>(
     data
   );
+}
+
+export async function fetchProfileSeasonHistory(
+  profileId: number
+): Promise<TProfileSeasonHistoryDto[]> {
+  const { data } = await api.get<TProfileSeasonHistoryDto[]>(
+    'season/season-participants/profile-history/',
+    { params: { profile: profileId } }
+  );
+  return data;
 }
 
 export async function addSeasonParticipant(

@@ -21,11 +21,13 @@ from .game_serializers import (
     BanDecisionSerializer,
     FullGameSerializer,
     GameSerializer,
+    PlayerHistoryGameSerializer,
     SelectedGameSerializer,
 )
 
 __all__ = [
     "GameSerializer",
+    "PlayerHistoryGameSerializer",
     "GameOptionSerializer",
     "GameOptionChoiceSerializer",
     "FactionSerializer",

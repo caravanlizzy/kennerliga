@@ -13,6 +13,7 @@ from game.models import (
     GameOptionChoice,
     SelectedGame,
     SelectedOption,
+    ResultConfig,
 )
 from league.models import League
 from result.models import Result
@@ -34,6 +35,48 @@ class GameSerializer(ModelSerializer):
     class Meta:
         model = Game
         fields = "__all__"
+
+
+class PlayerHistoryResultSerializer(serializers.ModelSerializer):
+    player_profile_name = serializers.CharField(
+        source="player_profile.profile_name", read_only=True
+    )
+
+    class Meta:
+        model = Result
+        fields = ["id", "player_profile", "player_profile_name", "points", "position"]
+
+
+class PlayerHistoryGameSerializer(serializers.ModelSerializer):
+    game_name = serializers.CharField(source="game.name", read_only=True)
+    league_level = serializers.IntegerField(source="league.level", read_only=True)
+    season_id = serializers.IntegerField(
+        source="league.season_id", read_only=True, allow_null=True
+    )
+    season_name = serializers.CharField(
+        source="league.season.name", read_only=True, allow_null=True
+    )
+    season_year = serializers.IntegerField(
+        source="league.season.year", read_only=True, allow_null=True
+    )
+    results = PlayerHistoryResultSerializer(
+        source="history_results", many=True, read_only=True
+    )
+
+    class Meta:
+        model = SelectedGame
+        fields = [
+            "id",
+            "game",
+            "game_name",
+            "game_link",
+            "created_at",
+            "league_level",
+            "season_id",
+            "season_name",
+            "season_year",
+            "results",
+        ]
 
 
 class SelectedGameSerializer(serializers.ModelSerializer):
@@ -171,6 +214,9 @@ class SelectedGameSerializer(serializers.ModelSerializer):
         return obj.game.platform.name if obj.game and obj.game.platform else None
 
     def get_has_points(self, obj):
+        if hasattr(obj, "first_result_config_has_points"):
+            has_points = obj.first_result_config_has_points
+            return True if has_points is None else has_points
         result_config = obj.game.resultconfig_set.first() if obj.game else None
         return result_config.has_points if result_config else True
 

@@ -3,6 +3,7 @@ import {
   TFullGameDto,
   TGameDto,
   TSelectedGameDto,
+  TPlayerMatchHistoryResponse,
   TStartingPointSystemDto,
   TGameOptionChoiceDto,
   TGameOptionDto,
@@ -532,6 +533,23 @@ export async function fetchSelectedGames(params?: {
     params,
   });
   return unwrapList<TSelectedGameDto>(data);
+}
+
+export async function fetchPlayerMatchHistory(
+  profileId: number,
+  filters: { opponentId?: number | null; gameId?: number | null; seasonYear?: number | null },
+  page: number
+): Promise<TPlayerMatchHistoryResponse> {
+  const params: Record<string, number> = { profile: profileId, page };
+  if (filters.opponentId != null) params.opponent = filters.opponentId;
+  if (filters.gameId != null) params.game = filters.gameId;
+  if (filters.seasonYear != null) params.year = filters.seasonYear;
+
+  const { data } = await api.get<TPlayerMatchHistoryResponse>(
+    'game/selected-games/player-history/',
+    { params }
+  );
+  return data;
 }
 
 export async function fetchSelectedGameById(

@@ -1,10 +1,11 @@
-from django.db.models import Q
+from django.db.models import Prefetch, Q
 from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAdminUser, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.viewsets import ModelViewSet
 
+from league.models import League, LeagueStanding
 from result.models import Result
 from season.models import Season, SeasonParticipant
 from season.queries import get_open_season, get_running_season
@@ -36,6 +37,7 @@ class SeasonParticipantViewSet(ModelViewSet):
             "projected_leagues",
             "preview_leagues",
             "current",
+            "profile_history",
         ]:
             return [IsAuthenticated()]
         return [IsAdminUser()]
@@ -314,3 +316,80 @@ class SeasonParticipantViewSet(ModelViewSet):
             return Response(data)
         # Default behaviour: return only registered participants
         return Response(serializer.data)
+
+    @action(detail=False, methods=["get"], url_path="profile-history")
+    def profile_history(self, request):
+        profile_value = request.query_params.get("profile")
+        try:
+            profile_id = int(profile_value)
+        except (TypeError, ValueError):
+            return Response(
+                {"detail": "profile must be an integer."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        participants = list(
+            SeasonParticipant.objects.filter(profile_id=profile_id)
+            .select_related("season")
+            .prefetch_related(
+                Prefetch(
+                    "leagues_member",
+                    queryset=League.objects.only("id", "level").order_by("id"),
+                )
+            )
+            .order_by("-season__year", "-season__month", "-season_id")
+        )
+        league_ids = {
+            league.id
+            for participant in participants
+            for league in participant.leagues_member.all()
+        }
+        standings_by_league = {}
+        if league_ids:
+            standings = LeagueStanding.objects.filter(league_id__in=league_ids).order_by(
+                "league_id",
+                "-league_points",
+                "-wins",
+                "-second_places",
+                "-third_places",
+                "-tie_break_priority",
+                "player_profile__profile_name",
+            ).values_list("league_id", "player_profile_id")
+            for league_id, standing_profile_id in standings:
+                standings_by_league.setdefault(league_id, []).append(standing_profile_id)
+
+        history = []
+        for participant in participants:
+            leagues = list(participant.leagues_member.all())
+            league = leagues[0] if leagues else None
+            position = None
+            if league:
+                try:
+                    position = standings_by_league.get(league.id, []).index(profile_id) + 1
+                except ValueError:
+                    pass
+
+            season = participant.season
+            history.append(
+                {
+                    "id": participant.id,
+                    "season": season.id,
+                    "profile": participant.profile_id,
+                    "season_details": {
+                        "id": season.id,
+                        "year": season.year,
+                        "month": season.month,
+                        "name": season.name,
+                        "status": season.status,
+                    },
+                    "league": {"id": league.id, "level": league.level} if league else None,
+                    "league_position": position,
+                    "league_position_display": (
+                        f"L{league.level} Pos {position}"
+                        if league and position
+                        else None
+                    ),
+                }
+            )
+
+        return Response(history)

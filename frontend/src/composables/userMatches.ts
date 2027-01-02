@@ -1,15 +1,18 @@
-import type { TMatchResultDto, TSelectedGameDto } from 'src/types';
+import type {
+  TPlayerMatchHistoryGameDto,
+  TPlayerMatchHistoryResultDto,
+} from 'src/types';
 
 export type TPlayerMatch = {
-  selectedGame: TSelectedGameDto;
-  results: TMatchResultDto[];
+  selectedGame: TPlayerMatchHistoryGameDto;
+  results: TPlayerMatchHistoryResultDto[];
 };
 
 export type TMatchOutcome = 'ahead' | 'tied' | 'behind' | 'unranked';
 
 export type THeadToHeadMatch = TPlayerMatch & {
-  playerResult: TMatchResultDto;
-  opponentResult: TMatchResultDto;
+  playerResult: TPlayerMatchHistoryResultDto;
+  opponentResult: TPlayerMatchHistoryResultDto;
   outcome: TMatchOutcome;
 };
 
@@ -26,7 +29,7 @@ export type TPlayerMatchFilterOptions = {
 };
 
 export function getPlayerMatchHistory(
-  matches: TSelectedGameDto[],
+  matches: TPlayerMatchHistoryGameDto[],
   profileId?: number
 ): TPlayerMatch[] {
   if (profileId == null) return [];

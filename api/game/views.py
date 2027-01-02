@@ -1,6 +1,18 @@
-from django.db.models import Count, IntegerField, OuterRef, Subquery
+from django.db.models import (
+    BooleanField,
+    Count,
+    Exists,
+    IntegerField,
+    OuterRef,
+    Prefetch,
+    Subquery,
+)
 from django.db.models.functions import Coalesce, Lower
+from rest_framework import status
+from rest_framework.decorators import action
+from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
 from rest_framework.viewsets import ModelViewSet
 from api.permissions import IsAdminOrReadOnly
 
@@ -29,6 +41,7 @@ from game.serializers import (
     StartingPointSystemSerializer,
     PlatformSerializer,
     SelectedGameSerializer,
+    PlayerHistoryGameSerializer,
     SelectedOptionSerializer,
     FullGameSerializer,
     BanDecisionSerializer,
@@ -223,6 +236,16 @@ _LAST_SELECTED_GAME_ID_SQ = Subquery(
     .values("id")[:1],
     output_field=IntegerField(),
 )
+_FIRST_RESULT_CONFIG_HAS_POINTS_SQ = Subquery(
+    ResultConfig.objects.filter(game_id=OuterRef("game_id"))
+    .order_by("id")
+    .values("has_points")[:1],
+    output_field=BooleanField(),
+)
+
+
+class PlayerHistoryPagination(PageNumberPagination):
+    page_size = 20
 
 
 class SelectedGameViewSet(ModelViewSet):
@@ -247,11 +270,153 @@ class SelectedGameViewSet(ModelViewSet):
             league_member_count=Coalesce(_LEAGUE_MEMBER_COUNT_SQ, 0),
             ban_count=Coalesce(_BAN_COUNT_SQ, 0),
             league_last_selected_game_id=_LAST_SELECTED_GAME_ID_SQ,
+            first_result_config_has_points=_FIRST_RESULT_CONFIG_HAS_POINTS_SQ,
         )
     )
     serializer_class = SelectedGameSerializer
     filterset_fields = ["league", "profile", "game"]
     permission_classes = [IsAuthenticated]
+
+    @action(detail=False, methods=["get"], url_path="player-history")
+    def player_history(self, request):
+        profile_value = request.query_params.get("profile")
+        try:
+            profile_id = int(profile_value)
+        except (TypeError, ValueError):
+            return Response(
+                {"detail": "profile must be an integer."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        filter_values = {}
+        for param, field in (
+            ("opponent", "opponent_id"),
+            ("game", "game_id"),
+            ("year", "year"),
+        ):
+            value = request.query_params.get(param)
+            if value:
+                try:
+                    filter_values[field] = int(value)
+                except ValueError:
+                    return Response(
+                        {"detail": f"{param} must be an integer."},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+
+        profile_result = Result.objects.filter(
+            selected_game_id=OuterRef("pk"), player_profile_id=profile_id
+        )
+        history_games = SelectedGame.objects.filter(Exists(profile_result))
+
+        game_options = list(
+            history_games.values("game_id", "game__name")
+            .distinct()
+            .order_by("game__name", "game_id")
+        )
+        years = list(
+            history_games.filter(league__season__year__isnull=False)
+            .values_list("league__season__year", flat=True)
+            .distinct()
+            .order_by("-league__season__year")
+        )
+        opponents = list(
+            Result.objects.filter(selected_game__in=history_games)
+            .exclude(player_profile_id=profile_id)
+            .values("player_profile_id", "player_profile__profile_name")
+            .distinct()
+            .order_by("player_profile__profile_name", "player_profile_id")
+        )
+
+        filtered_games = history_games
+        if "game_id" in filter_values:
+            filtered_games = filtered_games.filter(game_id=filter_values["game_id"])
+        if "year" in filter_values:
+            filtered_games = filtered_games.filter(
+                league__season__year=filter_values["year"]
+            )
+        opponent_id = filter_values.get("opponent_id")
+        if opponent_id is not None:
+            if opponent_id == profile_id:
+                return Response(
+                    {"detail": "opponent must be different from profile."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            opponent_result = Result.objects.filter(
+                selected_game_id=OuterRef("pk"), player_profile_id=opponent_id
+            )
+            filtered_games = filtered_games.filter(Exists(opponent_result))
+
+        summary = {"matches": 0, "ahead": 0, "tied": 0, "behind": 0, "unranked": 0}
+        if opponent_id is not None:
+            matchup_results = Result.objects.filter(
+                selected_game__in=filtered_games,
+                player_profile_id__in=[profile_id, opponent_id],
+            ).order_by("selected_game_id", "id").values_list(
+                "selected_game_id", "player_profile_id", "position"
+            )
+            positions_by_game = {}
+            for selected_game_id, result_profile_id, position in matchup_results:
+                positions_by_game.setdefault(selected_game_id, {}).setdefault(
+                    result_profile_id, position
+                )
+
+            for positions in positions_by_game.values():
+                if profile_id not in positions or opponent_id not in positions:
+                    continue
+                summary["matches"] += 1
+                player_position = positions[profile_id]
+                opponent_position = positions[opponent_id]
+                if player_position is None or opponent_position is None:
+                    summary["unranked"] += 1
+                elif player_position == opponent_position:
+                    summary["tied"] += 1
+                elif player_position < opponent_position:
+                    summary["ahead"] += 1
+                else:
+                    summary["behind"] += 1
+
+        match_queryset = (
+            filtered_games.select_related("game", "league", "league__season")
+            .prefetch_related(
+                Prefetch(
+                    "result_set",
+                    queryset=Result.objects.select_related("player_profile").only(
+                        "id",
+                        "selected_game_id",
+                        "player_profile_id",
+                        "player_profile__profile_name",
+                        "points",
+                        "position",
+                    ).order_by("id"),
+                    to_attr="history_results",
+                )
+            )
+            .order_by("-created_at", "-id")
+        )
+        paginator = PlayerHistoryPagination()
+        page = paginator.paginate_queryset(match_queryset, request, view=self)
+        serialized_matches = PlayerHistoryGameSerializer(page, many=True).data
+        return Response(
+            {
+                "count": paginator.page.paginator.count,
+                "next": paginator.get_next_link(),
+                "previous": paginator.get_previous_link(),
+                "results": serialized_matches,
+                "filter_options": {
+                    "opponents": [
+                        {"id": item["player_profile_id"], "name": item["player_profile__profile_name"]}
+                        for item in opponents
+                    ],
+                    "games": [
+                        {"id": item["game_id"], "name": item["game__name"]}
+                        for item in game_options
+                    ],
+                    "years": years,
+                },
+                "summary": summary,
+            }
+        )
 
     def get_queryset(self):
         queryset = super().get_queryset()

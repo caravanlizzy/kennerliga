@@ -1,11 +1,18 @@
 <template>
   <div class="user-matches-tab">
-    <div v-if="loading" class="q-gutter-md">
+    <div v-if="loading && !hasHistory && !error" class="q-gutter-md">
       <q-skeleton type="rect" height="56px" class="rounded-borders" />
       <q-skeleton type="rect" height="120px" class="rounded-borders" />
     </div>
 
-    <div v-else-if="matchups.length === 0" class="empty-state q-pa-xl text-center">
+    <div v-else-if="error && !hasHistory" class="empty-state q-pa-xl text-center">
+      <q-icon name="cloud_off" size="40px" color="negative" />
+      <div class="text-subtitle1 text-weight-bold q-mt-sm">Could not load match history</div>
+      <div class="text-body2 text-grey-6">{{ error }}</div>
+      <q-btn class="q-mt-md" color="primary" label="Retry" @click="$emit('retry')" />
+    </div>
+
+    <div v-else-if="!hasHistory" class="empty-state q-pa-xl text-center">
       <q-icon name="sports_kabaddi" size="40px" color="grey-5" />
       <div class="text-subtitle1 text-weight-bold q-mt-sm">No match history yet</div>
       <div class="text-body2 text-grey-6">
@@ -14,10 +21,14 @@
     </div>
 
     <template v-else>
+      <div v-if="error" class="q-mb-md text-negative" role="alert">
+        {{ error }}
+        <q-btn flat dense color="primary" label="Retry" @click="$emit('retry')" />
+      </div>
       <div class="row q-col-gutter-sm q-mb-md">
         <div class="col-12 col-sm-4">
           <q-select
-            v-model="selectedOpponentId"
+            :model-value="filters.opponentId"
             :options="opponents"
             option-label="name"
             option-value="id"
@@ -30,6 +41,7 @@
             placeholder="Choose a player"
             color="primary"
             class="opponent-select"
+            @update:model-value="updateFilter('opponentId', $event)"
           >
             <template #prepend>
               <q-icon name="person_search" />
@@ -38,7 +50,7 @@
         </div>
         <div class="col-12 col-sm-4">
           <q-select
-            v-model="selectedGameId"
+            :model-value="filters.gameId"
             :options="games"
             option-label="name"
             option-value="id"
@@ -49,6 +61,7 @@
             outlined
             label="Filter by game"
             color="primary"
+            @update:model-value="updateFilter('gameId', $event)"
           >
             <template #prepend>
               <q-icon name="sports_esports" />
@@ -57,7 +70,7 @@
         </div>
         <div class="col-12 col-sm-4">
           <q-select
-            v-model="selectedYear"
+            :model-value="filters.seasonYear"
             :options="yearOptions"
             emit-value
             map-options
@@ -66,6 +79,7 @@
             outlined
             label="Filter by year"
             color="primary"
+            @update:model-value="updateFilter('seasonYear', $event)"
           >
             <template #prepend>
               <q-icon name="event" />
@@ -75,11 +89,14 @@
       </div>
 
       <div class="text-caption text-grey-6 q-mb-md">
-        Showing {{ selectedOpponentId == null ? filteredHistory.length : filteredMatches.length }}
-        of {{ matchups.length }} matches involving {{ profileName }}
+        Showing {{ selectedOpponentId == null ? count : summary.matches }}
+        {{ (selectedOpponentId == null ? count : summary.matches) === 1 ? 'match' : 'matches' }}
+        involving {{ profileName }}
       </div>
 
-      <template v-if="selectedOpponentId != null">
+      <div v-if="loading" class="text-caption text-grey-6 q-mb-sm">Loading matches…</div>
+
+      <template v-if="filters.opponentId != null">
         <div class="text-h6 text-weight-bold q-mb-md">
           Head-to-head vs {{ selectedOpponentName }}
         </div>
@@ -171,11 +188,11 @@
       </template>
 
       <template v-else>
-        <div v-if="filteredHistory.length === 0" class="empty-state q-pa-lg text-center">
+        <div v-if="matchups.length === 0 && !loading" class="empty-state q-pa-lg text-center">
           No matches found with these filters.
         </div>
         <q-card
-          v-for="match in filteredHistory"
+          v-for="match in matchups"
           :key="match.selectedGame.id"
           flat
           class="match-card q-mb-sm"
@@ -237,52 +254,64 @@
           </q-card-section>
         </q-card>
       </template>
+
+      <div v-if="hasMore" class="text-center q-mt-md">
+        <q-btn
+          outline
+          color="primary"
+          label="Load more matches"
+          :loading="loading"
+          :disable="loading"
+          @click="$emit('load-more')"
+        />
+      </div>
     </template>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import {
-  filterPlayerMatches,
   getHeadToHeadMatches,
-  getPlayerMatchFilterOptions,
   getPlayerMatchHistory,
   type TMatchOutcome,
   type TPlayerMatchFilters,
 } from 'src/composables/userMatches';
-import type { TSelectedGameDto } from 'src/types';
+import type {
+  TPlayerMatchHistoryFilters,
+  TPlayerMatchHistoryGameDto,
+  TPlayerMatchHistorySummary,
+} from 'src/types';
 
 const props = defineProps<{
-  matches: TSelectedGameDto[];
+  matches: TPlayerMatchHistoryGameDto[];
   profileId?: number;
   profileName: string;
   loading: boolean;
+  error?: string | null;
+  filters: TPlayerMatchFilters;
+  filterOptions: TPlayerMatchHistoryFilters;
+  summary: TPlayerMatchHistorySummary;
+  count: number;
+  hasMore: boolean;
 }>();
 
-const selectedOpponentId = ref<number | null>(null);
-const selectedGameId = ref<number | null>(null);
-const selectedYear = ref<number | null>(null);
+const emit = defineEmits<{
+  (event: 'filter-change', filters: TPlayerMatchFilters): void;
+  (event: 'load-more'): void;
+  (event: 'retry'): void;
+}>();
 
 const matchups = computed(() =>
   getPlayerMatchHistory(props.matches, props.profileId)
 );
-const matchFilterOptions = computed(() =>
-  getPlayerMatchFilterOptions(matchups.value, props.profileId ?? -1)
-);
-const opponents = computed(() => matchFilterOptions.value.opponents);
-const games = computed(() => matchFilterOptions.value.games);
+const opponents = computed(() => props.filterOptions.opponents);
+const games = computed(() => props.filterOptions.games);
 const yearOptions = computed(() =>
-  matchFilterOptions.value.years.map((year) => ({ label: String(year), value: year }))
+  props.filterOptions.years.map((year) => ({ label: String(year), value: year }))
 );
-const selectedFilters = computed<TPlayerMatchFilters>(() => ({
-  opponentId: selectedOpponentId.value,
-  gameId: selectedGameId.value,
-  seasonYear: selectedYear.value,
-}));
-const filteredHistory = computed(() =>
-  filterPlayerMatches(matchups.value, selectedFilters.value)
-);
+const hasHistory = computed(() => props.filterOptions.games.length > 0);
+const selectedOpponentId = computed(() => props.filters.opponentId);
 
 const selectedOpponentName = computed(
   () =>
@@ -292,34 +321,42 @@ const selectedOpponentName = computed(
 
 const filteredMatches = computed(() =>
   getHeadToHeadMatches(
-    filteredHistory.value,
+    matchups.value,
     props.profileId ?? -1,
-    selectedOpponentId.value
+    props.filters.opponentId
   )
 );
 
 const summaryStats = computed(() => [
   {
     label: 'Matches',
-    value: filteredMatches.value.length,
+    value: props.summary.matches,
     textClass: 'text-primary',
   },
   {
     label: 'Ahead',
-    value: filteredMatches.value.filter((match) => match.outcome === 'ahead').length,
+    value: props.summary.ahead,
     textClass: 'text-positive',
   },
   {
     label: 'Tied',
-    value: filteredMatches.value.filter((match) => match.outcome === 'tied').length,
+    value: props.summary.tied,
     textClass: 'text-grey-7',
   },
   {
     label: 'Behind',
-    value: filteredMatches.value.filter((match) => match.outcome === 'behind').length,
+    value: props.summary.behind,
     textClass: 'text-negative',
   },
 ]);
+
+function updateFilter(
+  field: keyof TPlayerMatchFilters,
+  value: number | null
+) {
+  const filters = { ...props.filters, [field]: value };
+  emit('filter-change', filters);
+}
 
 function outcomeLabel(outcome: TMatchOutcome): string {
   return {

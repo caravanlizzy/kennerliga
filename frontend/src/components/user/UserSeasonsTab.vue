@@ -90,10 +90,10 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router';
 import LeagueLevel from 'components/season/LeagueLevel.vue';
-import { TSeasonParticipantDto, TSeasonDto } from 'src/types';
+import type { TProfileSeasonHistoryDto } from 'src/types';
 
 defineProps<{
-  userSeasonList: (TSeasonParticipantDto & { season_details?: TSeasonDto })[];
+  userSeasonList: TProfileSeasonHistoryDto[];
 }>();
 
 const router = useRouter();

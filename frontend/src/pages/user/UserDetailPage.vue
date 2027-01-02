@@ -131,6 +131,15 @@
                 :profile-id="user?.profile?.id || user?.profile_id"
                 :profile-name="user?.profile?.name || user?.username"
                 :loading="loadingMatches"
+                :error="matchLoadError"
+                :filters="matchFilters"
+                :filter-options="matchFilterOptions"
+                :summary="matchSummary"
+                :count="matchCount"
+                :has-more="hasMoreMatches"
+                @filter-change="onMatchFilterChange"
+                @load-more="loadMoreMatches"
+                @retry="retryMatchHistory"
               />
             </q-tab-panel>
 
@@ -164,6 +173,19 @@
                   class="q-mb-md rounded-borders"
                 />
               </div>
+              <div v-else-if="seasonLoadError" class="empty-state q-pa-xl text-center">
+                <q-icon name="cloud_off" size="40px" color="negative" />
+                <div class="text-subtitle1 text-weight-bold q-mt-sm">
+                  Could not load season history
+                </div>
+                <div class="text-body2 text-grey-6">{{ seasonLoadError }}</div>
+                <q-btn
+                  class="q-mt-md"
+                  color="primary"
+                  label="Retry"
+                  @click="retrySeasonHistory"
+                />
+              </div>
               <UserSeasonsTab v-else :user-season-list="userSeasonList" />
             </q-tab-panel>
           </q-tab-panels>
@@ -189,11 +211,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useUserStore } from 'stores/userStore';
 import { fetchUser, fetchUserStatistics } from 'src/services/userService';
-import { fetchParticipantsForProfile } from 'src/services/seasonService';
+import { fetchProfileSeasonHistory } from 'src/services/seasonService';
 import UserHero from 'components/user/UserHero.vue';
 import UserPicks from 'components/user/UserPicks.vue';
 import UserPerformance from 'components/user/UserPerformance.vue';
@@ -203,16 +225,18 @@ import UserSeasonsTab from 'components/user/UserSeasonsTab.vue';
 import UserSettingsCard from 'components/user/UserSettingsCard.vue';
 import KennerButton from 'components/base/KennerButton.vue';
 import { useResponsive } from 'src/composables/responsive';
-import { fetchSelectedGames } from 'src/services/gameService';
+import { fetchPlayerMatchHistory } from 'src/services/gameService';
+import type { TPlayerMatchFilters } from 'src/composables/userMatches';
 import type {
   TUserDto,
-  TSeasonParticipantDto,
-  TSeasonDto,
+  TProfileSeasonHistoryDto,
   TPlayerGameStat,
   TPlayerPickedGame,
   TPlayerGameRecord,
   TUserEloData,
-  TSelectedGameDto,
+  TPlayerMatchHistoryFilters,
+  TPlayerMatchHistoryGameDto,
+  TPlayerMatchHistorySummary,
 } from 'src/types';
 
 const { isMobile } = useResponsive();
@@ -221,18 +245,45 @@ const router = useRouter();
 const userStore = useUserStore();
 const loadingUser = ref(true);
 const loadingStats = ref(true);
-const loadingSeasons = ref(true);
-const loadingMatches = ref(true);
+const loadingSeasons = ref(false);
+const loadingMatches = ref(false);
 const user = ref<TUserDto | null>(null);
+const seasonLoadError = ref<string | null>(null);
+const matchLoadError = ref<string | null>(null);
 
 const isMe = computed(() => {
   return userStore.username === user.value?.username;
 });
-const userSeasonList = ref<
-  (TSeasonParticipantDto & { season_details?: TSeasonDto })[]
->([]);
+const userSeasonList = ref<TProfileSeasonHistoryDto[]>([]);
 const gameSearch = ref('');
 const tab = ref('games');
+const profileId = computed(() => user.value?.profile?.id || user.value?.profile_id);
+const matchFilters = ref<TPlayerMatchFilters>({
+  opponentId: null,
+  gameId: null,
+  seasonYear: null,
+});
+const matchFilterOptions = ref<TPlayerMatchHistoryFilters>({
+  opponents: [],
+  games: [],
+  years: [],
+});
+const matchSummary = ref<TPlayerMatchHistorySummary>({
+  matches: 0,
+  ahead: 0,
+  tied: 0,
+  behind: 0,
+  unranked: 0,
+});
+const matchCount = ref(0);
+const matchPage = ref(0);
+const hasMoreMatches = ref(false);
+let pageLoadSequence = 0;
+let statisticsSequence = 0;
+let seasonRequestSequence = 0;
+let matchRequestSequence = 0;
+let seasonsLoaded = false;
+let matchesLoaded = false;
 
 const leagueStats = ref({
   totalLeagues: 0,
@@ -246,7 +297,7 @@ const overallStats = ref({
 });
 const eloData = ref<TUserEloData | undefined>(undefined);
 const gameStats = ref<TPlayerGameStat[]>([]);
-const playerMatches = ref<TSelectedGameDto[]>([]);
+const playerMatches = ref<TPlayerMatchHistoryGameDto[]>([]);
 const topGames = ref<TPlayerGameStat[]>([]);
 const records = ref<TPlayerGameRecord[]>([]);
 const pickedGames = ref<TPlayerPickedGame[]>([]);
@@ -255,32 +306,49 @@ const selectedYear = ref<number | string>(new Date().getFullYear());
 const availableYears = ref<number[]>([new Date().getFullYear()]);
 
 async function load() {
+  const loadSequence = ++pageLoadSequence;
+  statisticsSequence++;
+  seasonRequestSequence++;
+  matchRequestSequence++;
   loadingUser.value = true;
   loadingStats.value = true;
-  loadingSeasons.value = true;
-  loadingMatches.value = true;
+  loadingSeasons.value = false;
+  loadingMatches.value = false;
   user.value = null;
   userSeasonList.value = [];
   playerMatches.value = [];
+  seasonLoadError.value = null;
+  matchLoadError.value = null;
+  matchFilters.value = { opponentId: null, gameId: null, seasonYear: null };
+  matchFilterOptions.value = { opponents: [], games: [], years: [] };
+  matchSummary.value = {
+    matches: 0,
+    ahead: 0,
+    tied: 0,
+    behind: 0,
+    unranked: 0,
+  };
+  matchCount.value = 0;
+  matchPage.value = 0;
+  hasMoreMatches.value = false;
+  seasonsLoaded = false;
+  matchesLoaded = false;
 
   const username = String(route.params.username || '');
   try {
     const foundUser = await fetchUser(username);
+    if (loadSequence !== pageLoadSequence) return;
 
     if (foundUser) {
       user.value = foundUser;
       loadingUser.value = false;
-      const profileId = foundUser.profile?.id || foundUser.profile_id;
+      const foundProfileId = foundUser.profile?.id || foundUser.profile_id;
 
-      if (profileId) {
-        // Trigger background loads
-        fetchStatistics(foundUser.id);
-        fetchSeasonParticipation(profileId);
-        fetchPlayerMatches(profileId);
+      if (foundProfileId) {
+        void fetchStatistics(foundUser.id);
+        loadDeferredProfileHistory();
       } else {
         loadingStats.value = false;
-        loadingSeasons.value = false;
-        loadingMatches.value = false;
       }
     } else {
       loadingUser.value = false;
@@ -289,6 +357,7 @@ async function load() {
       loadingMatches.value = false;
     }
   } catch (err) {
+    if (loadSequence !== pageLoadSequence) return;
     console.error('Failed to load user details:', err);
     loadingUser.value = false;
     loadingStats.value = false;
@@ -298,11 +367,13 @@ async function load() {
 }
 
 async function fetchStatistics(userId: number) {
+  const requestSequence = ++statisticsSequence;
   loadingStats.value = true;
   try {
     const data = await fetchUserStatistics(userId, {
       year: selectedYear.value,
     });
+    if (requestSequence !== statisticsSequence) return;
     leagueStats.value = data.league_stats;
     overallStats.value = data.overall_stats;
     eloData.value = data.elo;
@@ -317,35 +388,114 @@ async function fetchStatistics(userId: number) {
     maxGameLimit.value = data.max_game_limit || 2;
     availableYears.value = data.available_years || [new Date().getFullYear()];
   } catch (err) {
+    if (requestSequence !== statisticsSequence) return;
     console.error('Failed to load statistics:', err);
   } finally {
-    loadingStats.value = false;
+    if (requestSequence === statisticsSequence) loadingStats.value = false;
   }
 }
 
 async function fetchSeasonParticipation(profileId: number) {
+  const requestSequence = ++seasonRequestSequence;
   loadingSeasons.value = true;
+  seasonLoadError.value = null;
   try {
-    userSeasonList.value = await fetchParticipantsForProfile(profileId);
+    const history = await fetchProfileSeasonHistory(profileId);
+    if (requestSequence !== seasonRequestSequence) return;
+    userSeasonList.value = history;
+    seasonsLoaded = true;
   } catch (err) {
+    if (requestSequence !== seasonRequestSequence) return;
     console.error('Failed to load season participation:', err);
+    seasonLoadError.value =
+      err instanceof Error ? err.message : 'Please try again.';
   } finally {
-    loadingSeasons.value = false;
+    if (requestSequence === seasonRequestSequence) loadingSeasons.value = false;
   }
 }
 
-async function fetchPlayerMatches(profileId: number) {
+async function fetchPlayerMatches(
+  historyProfileId: number,
+  page = 1,
+  filters = matchFilters.value,
+  append = false
+) {
+  if (append && loadingMatches.value) return;
+  const requestSequence = append
+    ? matchRequestSequence
+    : ++matchRequestSequence;
   loadingMatches.value = true;
-  try {
-    playerMatches.value = await fetchSelectedGames({
-      has_results: true,
-      participant_profile: profileId,
-    });
-  } catch (err) {
-    console.error('Failed to load player matches:', err);
-  } finally {
-    loadingMatches.value = false;
+  matchLoadError.value = null;
+  if (!append) {
+    playerMatches.value = [];
+    matchPage.value = 0;
+    matchCount.value = 0;
+    matchSummary.value = {
+      matches: 0,
+      ahead: 0,
+      tied: 0,
+      behind: 0,
+      unranked: 0,
+    };
+    hasMoreMatches.value = false;
   }
+  try {
+    const history = await fetchPlayerMatchHistory(historyProfileId, filters, page);
+    if (requestSequence !== matchRequestSequence) return;
+    playerMatches.value = append
+      ? [...playerMatches.value, ...history.results]
+      : history.results;
+    matchFilterOptions.value = history.filter_options;
+    matchSummary.value = history.summary;
+    matchCount.value = history.count;
+    matchPage.value = page;
+    hasMoreMatches.value = history.next != null;
+    matchesLoaded = true;
+  } catch (err) {
+    if (requestSequence !== matchRequestSequence) return;
+    console.error('Failed to load player matches:', err);
+    matchLoadError.value =
+      err instanceof Error ? err.message : 'Please try again.';
+  } finally {
+    if (requestSequence === matchRequestSequence) loadingMatches.value = false;
+  }
+}
+
+function loadDeferredProfileHistory() {
+  const id = profileId.value;
+  if (!id) return;
+  if (tab.value === 'matches' && !matchesLoaded && !loadingMatches.value) {
+    void fetchPlayerMatches(id);
+  }
+  if (tab.value === 'seasons' && !seasonsLoaded && !loadingSeasons.value) {
+    void fetchSeasonParticipation(id);
+  }
+}
+
+function onMatchFilterChange(filters: TPlayerMatchFilters) {
+  matchFilters.value = filters;
+  if (profileId.value) void fetchPlayerMatches(profileId.value, 1, filters);
+}
+
+function loadMoreMatches() {
+  if (profileId.value && hasMoreMatches.value) {
+    void fetchPlayerMatches(
+      profileId.value,
+      matchPage.value + 1,
+      matchFilters.value,
+      true
+    );
+  }
+}
+
+function retryMatchHistory() {
+  matchesLoaded = false;
+  if (profileId.value) void fetchPlayerMatches(profileId.value);
+}
+
+function retrySeasonHistory() {
+  seasonsLoaded = false;
+  if (profileId.value) void fetchSeasonParticipation(profileId.value);
 }
 
 const filteredGameStats = computed(() => {
@@ -354,7 +504,12 @@ const filteredGameStats = computed(() => {
   return gameStats.value.filter((g) => g.name.toLowerCase().includes(search));
 });
 
-onMounted(load);
+watch(tab, loadDeferredProfileHistory);
+watch(selectedYear, () => {
+  if (user.value) void fetchStatistics(user.value.id);
+});
+watch(() => route.params.username, () => void load());
+onMounted(() => void load());
 </script>
 
 <style scoped lang="scss">

@@ -23,6 +23,16 @@ export type TSeasonDto = {
   progress?: TSeasonProgress;
 };
 
+export type TProfileSeasonHistoryDto = {
+  id: number;
+  season: number;
+  profile: number;
+  season_details: Pick<TSeasonDto, 'id' | 'year' | 'month' | 'name' | 'status'>;
+  league: { id: number; level: number } | null;
+  league_position: number | null;
+  league_position_display: string | null;
+};
+
 /** Mirrors `SeasonViewSet.league_winners`. */
 export type TSeasonLeagueWinners = {
   season: { id: number; name: string; status: string };

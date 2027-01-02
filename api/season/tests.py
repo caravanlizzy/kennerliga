@@ -55,6 +55,32 @@ class SeasonLogicTests(TestCase):
         self.user = User.objects.create_superuser(username="admin", password="password")
         self.client.force_authenticate(user=self.user)
 
+    def test_profile_history_is_lightweight_and_uses_batched_standings(self):
+        profile = PlayerProfile.objects.create(profile_name="History Player")
+        for month in range(1, 4):
+            season = Season.objects.create(
+                year=2025, month=month, status=Season.SeasonStatus.DONE
+            )
+            participant = SeasonParticipant.objects.create(
+                season=season, profile=profile
+            )
+            league = League.objects.create(season=season, level=month)
+            league.members.add(participant)
+            LeagueStanding.objects.create(league=league, player_profile=profile)
+
+        with self.assertNumQueries(3):
+            response = self.client.get(
+                f"/api/season/season-participants/profile-history/?profile={profile.id}"
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 3)
+        self.assertEqual(response.data[0]["season_details"]["name"], "2025_S3")
+        self.assertEqual(response.data[0]["league"]["level"], 3)
+        self.assertEqual(response.data[0]["league_position"], 1)
+        self.assertEqual(response.data[0]["league_position_display"], "L3 Pos 1")
+        self.assertNotIn("selected_games", response.data[0])
+
     def test_season_is_completed_requires_participants_and_results(self):
         # 1. Season with status DONE but no participants and no results -> False
         empty_done_season = Season.objects.create(
