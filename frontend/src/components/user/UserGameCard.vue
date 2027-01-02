@@ -64,7 +64,12 @@
               v-for="(p, idx) in game.positions.slice(-5).reverse()"
               :key="idx"
               class="mini-result-badge flex flex-center text-weight-bolder"
-              :class="{ 'mini-result-badge--winner': p === 1 }"
+              :class="{
+                'mini-result-badge--winner': p === 1,
+                'mini-result-badge--second': p === 2,
+                'mini-result-badge--third': p === 3,
+                'mini-result-badge--other': p > 3,
+              }"
             >
               {{ p }}
             </div>
@@ -193,6 +198,24 @@ function onPlaysClick(e: Event) {
   &--winner {
     background: var(--kenner-gold-bg);
     color: var(--kenner-gold-text);
+  }
+
+  &--second {
+    background: var(--kenner-silver-bg);
+    color: var(--kenner-silver-text);
+    border: 1px solid var(--kenner-silver-border);
+  }
+
+  &--third {
+    background: var(--kenner-bronze-bg);
+    color: var(--kenner-bronze-text);
+    border: 1px solid var(--kenner-bronze-border);
+  }
+
+  &--other {
+    background: var(--kenner-accent-bg);
+    color: var(--kenner-accent-text);
+    border: 1px solid var(--kenner-border-subtle);
   }
 }
 
