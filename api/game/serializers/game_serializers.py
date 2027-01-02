@@ -111,6 +111,7 @@ class SelectedGameSerializer(serializers.ModelSerializer):
             if instance.league.season:
                 data["season_id"] = instance.league.season_id
                 data["season_name"] = instance.league.season.name
+                data["season_year"] = instance.league.season.year
         return data
 
     def validate(self, attrs):

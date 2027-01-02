@@ -111,6 +111,7 @@ export type TSelectedGameDto = {
   league_level?: number;
   season_id?: number;
   season_name?: string;
+  season_year?: number;
   selected_options: TSelectedGameOptionDto[];
   created_at?: string;
   successfully_banned?: boolean;

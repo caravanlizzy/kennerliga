@@ -319,6 +319,7 @@ class GameAPITests(TestCase):
         self.assertEqual(item["id"], selected_game.id)
         self.assertEqual(item["season_id"], self.season.id)
         self.assertEqual(item["season_name"], self.season.name)
+        self.assertEqual(item["season_year"], self.season.year)
         self.assertEqual(item["league_level"], self.league.level)
         self.assertEqual(item["league"], self.league.id)
         self.assertEqual(len(item["results"]), 1)

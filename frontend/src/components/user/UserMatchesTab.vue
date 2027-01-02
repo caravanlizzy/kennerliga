@@ -14,8 +14,8 @@
     </div>
 
     <template v-else>
-      <div class="row items-center q-col-gutter-md q-mb-md">
-        <div class="col-12 col-sm-7">
+      <div class="row q-col-gutter-sm q-mb-md">
+        <div class="col-12 col-sm-4">
           <q-select
             v-model="selectedOpponentId"
             :options="opponents"
@@ -36,21 +36,50 @@
             </template>
           </q-select>
         </div>
-        <div class="col-12 col-sm text-caption text-grey-6">
-          {{ matchups.length }} completed
-          {{ matchups.length === 1 ? 'match' : 'matches' }} involving
-          {{ profileName }}
+        <div class="col-12 col-sm-4">
+          <q-select
+            v-model="selectedGameId"
+            :options="games"
+            option-label="name"
+            option-value="id"
+            emit-value
+            map-options
+            clearable
+            dense
+            outlined
+            label="Filter by game"
+            color="primary"
+          >
+            <template #prepend>
+              <q-icon name="sports_esports" />
+            </template>
+          </q-select>
+        </div>
+        <div class="col-12 col-sm-4">
+          <q-select
+            v-model="selectedYear"
+            :options="yearOptions"
+            emit-value
+            map-options
+            clearable
+            dense
+            outlined
+            label="Filter by year"
+            color="primary"
+          >
+            <template #prepend>
+              <q-icon name="event" />
+            </template>
+          </q-select>
         </div>
       </div>
 
-      <div v-if="selectedOpponentId == null" class="empty-state q-pa-lg text-center">
-        <q-icon name="filter_alt" size="32px" color="grey-5" />
-        <div class="text-body1 text-weight-medium q-mt-sm">
-          Choose an opponent to see the shared matches and head-to-head record.
-        </div>
+      <div class="text-caption text-grey-6 q-mb-md">
+        Showing {{ selectedOpponentId == null ? filteredHistory.length : filteredMatches.length }}
+        of {{ matchups.length }} matches involving {{ profileName }}
       </div>
 
-      <template v-else>
+      <template v-if="selectedOpponentId != null">
         <div class="text-h6 text-weight-bold q-mb-md">
           Head-to-head vs {{ selectedOpponentName }}
         </div>
@@ -140,21 +169,89 @@
           </q-card-section>
         </q-card>
       </template>
+
+      <template v-else>
+        <div v-if="filteredHistory.length === 0" class="empty-state q-pa-lg text-center">
+          No matches found with these filters.
+        </div>
+        <q-card
+          v-for="match in filteredHistory"
+          :key="match.selectedGame.id"
+          flat
+          class="match-card q-mb-sm"
+        >
+          <q-card-section>
+            <div class="row items-center q-col-gutter-sm q-mb-sm">
+              <div class="col">
+                <div class="text-subtitle1 text-weight-bold ellipsis">
+                  {{ match.selectedGame.game_name || `Game #${match.selectedGame.game}` }}
+                </div>
+                <div class="text-caption text-grey-6">
+                  {{ match.selectedGame.season_name || 'Season' }}
+                  <span v-if="match.selectedGame.season_year != null">
+                    · {{ match.selectedGame.season_year }}
+                  </span>
+                  <span v-if="match.selectedGame.league_level != null">
+                    · League {{ match.selectedGame.league_level }}
+                  </span>
+                </div>
+              </div>
+              <div class="col-auto">
+                <q-btn
+                  flat
+                  dense
+                  no-caps
+                  color="primary"
+                  icon-right="arrow_forward"
+                  label="Scoreboard"
+                  :to="{
+                    name: 'match-result-detail',
+                    params: { id: match.selectedGame.id },
+                  }"
+                />
+              </div>
+            </div>
+            <div v-if="match.results.length" class="row q-col-gutter-sm">
+              <div
+                v-for="result in match.results"
+                :key="result.id"
+                class="col-12 col-sm-6"
+              >
+                <div class="result-player">
+                  <span class="text-caption text-grey-6">
+                    {{ result.player_profile_name || `Player #${result.player_profile}` }}
+                    <span v-if="result.player_profile === profileId">(you)</span>
+                  </span>
+                  <div class="text-body2 text-weight-bold">
+                    Place {{ result.position ?? '—' }}
+                    <span v-if="result.points != null" class="text-grey-6">
+                      · {{ result.points }} pts
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div v-else class="text-body2 text-grey-6">
+              Results are not available for this match.
+            </div>
+          </q-card-section>
+        </q-card>
+      </template>
     </template>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import type { TMatchResultDto, TSelectedGameDto } from 'src/types';
-
-type TMatchOutcome = 'ahead' | 'tied' | 'behind' | 'unranked';
-type TMatchup = {
-  selectedGame: TSelectedGameDto;
-  playerResult: TMatchResultDto;
-  opponentResult: TMatchResultDto;
-  outcome: TMatchOutcome;
-};
+import {
+  filterPlayerMatches,
+  getHeadToHeadMatches,
+  getPlayerMatchFilterOptions,
+  getPlayerMatchHistory,
+  type TMatchOutcome,
+  type TPlayerMatchFilters,
+} from 'src/composables/userMatches';
+import type { TSelectedGameDto } from 'src/types';
 
 const props = defineProps<{
   matches: TSelectedGameDto[];
@@ -164,43 +261,28 @@ const props = defineProps<{
 }>();
 
 const selectedOpponentId = ref<number | null>(null);
+const selectedGameId = ref<number | null>(null);
+const selectedYear = ref<number | null>(null);
 
-const matchups = computed(() => {
-  if (!props.profileId) return [];
-
-  return props.matches
-    .map((selectedGame) => ({
-      selectedGame,
-      results: selectedGame.results ?? [],
-    }))
-    .filter(({ results }) =>
-      results.some((result) => result.player_profile === props.profileId)
-    )
-    .sort((a, b) => {
-      const dateDifference =
-        new Date(b.selectedGame.created_at ?? 0).getTime() -
-        new Date(a.selectedGame.created_at ?? 0).getTime();
-      return dateDifference || b.selectedGame.id - a.selectedGame.id;
-    });
-});
-
-const opponents = computed(() => {
-  const players = new Map<number, string>();
-  matchups.value.forEach(({ results }) => {
-    results.forEach((result) => {
-      if (result.player_profile !== props.profileId) {
-        players.set(
-          result.player_profile,
-          result.player_profile_name || `Player #${result.player_profile}`
-        );
-      }
-    });
-  });
-
-  return [...players.entries()]
-    .map(([id, name]) => ({ id, name }))
-    .sort((a, b) => a.name.localeCompare(b.name));
-});
+const matchups = computed(() =>
+  getPlayerMatchHistory(props.matches, props.profileId)
+);
+const matchFilterOptions = computed(() =>
+  getPlayerMatchFilterOptions(matchups.value, props.profileId ?? -1)
+);
+const opponents = computed(() => matchFilterOptions.value.opponents);
+const games = computed(() => matchFilterOptions.value.games);
+const yearOptions = computed(() =>
+  matchFilterOptions.value.years.map((year) => ({ label: String(year), value: year }))
+);
+const selectedFilters = computed<TPlayerMatchFilters>(() => ({
+  opponentId: selectedOpponentId.value,
+  gameId: selectedGameId.value,
+  seasonYear: selectedYear.value,
+}));
+const filteredHistory = computed(() =>
+  filterPlayerMatches(matchups.value, selectedFilters.value)
+);
 
 const selectedOpponentName = computed(
   () =>
@@ -208,31 +290,13 @@ const selectedOpponentName = computed(
       ?.name ?? 'Opponent'
 );
 
-const filteredMatches = computed<TMatchup[]>(() => {
-  if (selectedOpponentId.value == null) return [];
-
-  return matchups.value.flatMap(({ selectedGame, results }) => {
-    const playerResult = results.find(
-      (result) => result.player_profile === props.profileId
-    );
-    const opponentResult = results.find(
-      (result) => result.player_profile === selectedOpponentId.value
-    );
-    if (!playerResult || !opponentResult) return [];
-
-    let outcome: TMatchOutcome = 'unranked';
-    if (playerResult.position != null && opponentResult.position != null) {
-      outcome =
-        playerResult.position === opponentResult.position
-          ? 'tied'
-          : playerResult.position < opponentResult.position
-          ? 'ahead'
-          : 'behind';
-    }
-
-    return [{ selectedGame, playerResult, opponentResult, outcome }];
-  });
-});
+const filteredMatches = computed(() =>
+  getHeadToHeadMatches(
+    filteredHistory.value,
+    props.profileId ?? -1,
+    selectedOpponentId.value
+  )
+);
 
 const summaryStats = computed(() => [
   {
